@@ -176,7 +176,7 @@ button{font:inherit;color:inherit}
 .tbar b{flex:1;font-family:var(--font-display);font-weight:800;font-size:16px}
 .tback{width:36px;height:36px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:900;cursor:pointer}
 .tlvl{border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:900 12px var(--font-body);padding:8px 12px;cursor:pointer}
-.tworld{display:block;width:calc(100% - 16px);margin:0 8px;height:clamp(120px,26vh,210px);border-radius:18px;flex:0 0 auto}
+.tworld{display:block;width:calc(100% - 16px);margin:0 8px;height:clamp(150px,29vh,250px);border-radius:18px;flex:0 0 auto}
 .term.kb .tworld{height:clamp(56px,10vh,84px)}
 .term.kb .tbar{padding:4px 10px}.term.kb .tback{width:32px;height:32px}
 .term.kb .tgoal{margin-top:6px;padding:6px 8px 6px 10px}.term.kb .tgoal .gt{font-size:13px;line-height:1.3}.term.kb .tgoal .gx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.term.kb .tbtn.hint{font-size:16px;padding:4px 7px}
@@ -219,6 +219,35 @@ button{font:inherit;color:inherit}
 @keyframes goalGlow{0%,40%{box-shadow:0 0 0 3px #B9A8FF}100%{box-shadow:0 0 0 0 transparent}}
 .gnew{display:block;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#B9A8FF;margin-bottom:1px}
 .tout .okl{color:#5EE0B5;font-weight:700}.tout .nxl{color:#B9A8FF;font-weight:700}.tout .nxl code{color:#7CE38B}
+.tlesson{position:absolute;inset:0;z-index:3;background:rgba(12,10,22,.72);display:flex;align-items:flex-end;justify-content:center;padding:10px 8px calc(10px + env(safe-area-inset-bottom))}
+.tlesson[hidden]{display:none}
+.tl-card{width:100%;max-height:100%;display:flex;flex-direction:column;background:#2C2742;border-radius:24px;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:newsIn .45s cubic-bezier(.2,1.3,.4,1) both;overflow:hidden}
+.tl-body{overflow-y:auto;overscroll-behavior:contain;padding:16px 18px 6px;font:700 16px/1.45 var(--font-body);color:#E8E6F3}
+.tl-body p{margin:0 0 12px}.tl-body b{color:#fff}
+.tl-body h3{margin:4px 0 10px;font:800 21px/1.2 var(--font-display);color:#fff}
+.ls-hero{display:flex;gap:12px;align-items:center;background:#1B1828;border-radius:18px;padding:10px 12px;margin-bottom:14px}
+.ls-hero img{width:70px;height:70px;object-fit:contain;flex:0 0 auto}
+.ls-hero small{display:block;color:#B9A8FF;font-weight:900;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.ls-hero p{margin:3px 0 0;font-size:14.5px;line-height:1.4;color:#FFE3C2}
+.tgo{margin:8px 14px 14px;border:0;border-radius:16px;background:#22B59B;color:#fff;font:900 18px var(--font-display);padding:15px;box-shadow:0 5px 0 #178571;cursor:pointer}
+.tgo:active{transform:translateY(3px);box-shadow:0 2px 0 #178571}
+.anat{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 12px;align-items:flex-start}
+.tk{display:inline-flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:100%}
+.tk b{font:700 17px ui-monospace,"SF Mono",Menlo,monospace;padding:4px 9px;border-radius:9px;background:#1B1828;white-space:nowrap}
+.tk i{font:800 11.5px/1.2 var(--font-body);font-style:normal;color:#B5B0D0;max-width:150px}
+.tk.prog b{color:#7CE38B;box-shadow:inset 0 0 0 2px rgba(124,227,139,.45)}
+.tk.arg b{color:#FFFFFF;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+.tk.flag b{color:#FFB86B;box-shadow:inset 0 0 0 2px rgba(255,184,107,.5)}
+.tk.val b{color:#F5D96B;box-shadow:inset 0 0 0 2px rgba(245,217,107,.5)}
+.tk.path b{color:#7AB8FF;box-shadow:inset 0 0 0 2px rgba(122,184,255,.5)}
+.tk.bad b{color:#FF8A86;box-shadow:inset 0 0 0 2px rgba(255,138,134,.6)}.tk.bad i{color:#FF8A86}
+.tanat{flex:0 0 auto;margin:0 8px 6px;padding:6px 8px 2px;border-radius:12px;background:#231F36;overflow-x:auto;scrollbar-width:none}
+.tanat[hidden]{display:none}
+.tanat .anat{flex-wrap:nowrap;margin:0 0 4px;gap:6px}
+.tanat .tk b{font-size:14px;padding:2px 7px}.tanat .tk i{font-size:10.5px;white-space:nowrap}
+.tout .why{display:block;margin:4px 0 6px;padding:7px 10px;border-radius:10px;background:rgba(34,181,155,.13);border-left:3px solid #22B59B;font:700 14px/1.4 var(--font-body);color:#CFF5EA;white-space:normal}
+.tout .why b{color:#fff}
+.tout .hn code,.tout .nxl code,.tout .av code{font-family:ui-monospace,Menlo,monospace;color:#7CE38B}
 .tchips{display:flex;gap:6px;overflow-x:auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom));flex:0 0 auto;scrollbar-width:none}
 .term.kb .tchips{padding-bottom:8px}
 .tchips::-webkit-scrollbar{display:none}
@@ -336,12 +365,14 @@ button{font:inherit;color:inherit}
 
   <div id="term" class="term" hidden>
    <div class="term-in">
-    <div class="tbar"><button id="termBack" class="tback" type="button" aria-label="Назад">←</button><b>Термінал Ави</b><button id="termLvl" class="tlvl" type="button">Рівень</button></div>
+    <div class="tbar"><button id="termBack" class="tback" type="button" aria-label="Назад">←</button><b>Термінал Ави</b><button id="termBook" class="tback" type="button" aria-label="Урок">📖</button><button id="termLvl" class="tlvl" type="button">Глава</button></div>
     <canvas id="termWorld" class="tworld" aria-hidden="true"></canvas>
     <div id="termGoal" class="tgoal"></div>
     <div id="termOut" class="tout" aria-live="polite"></div>
+    <div id="termAnat" class="tanat" hidden></div>
     <form id="termForm" class="tin" autocomplete="off"><span id="termPs" class="tps"></span><input id="termIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" aria-label="Команда"><button id="termRun" class="trun" type="submit" aria-label="Виконати команду"><span class="rl">Виконати</span>↵</button></form>
     <div id="termChips" class="tchips"></div>
+    <div id="termLesson" class="tlesson" hidden><div class="tl-card"><div id="termLessonBody" class="tl-body"></div><button id="termLessonGo" class="tgo" type="button">Зрозуміло, до справи! ✍️</button></div></div>
     <div id="termSheet" class="tsheet" hidden><div class="tsheet-card"><div class="tsh"><b>Рівні</b><button id="termSheetClose" class="tback" type="button" aria-label="Закрити">✕</button></div><div id="termLevels" class="tlevels"></div></div></div>
    </div>
   </div>
@@ -407,32 +438,32 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<script>const BUILD = '20261201200000';</script>
-<script src="js/core.js?v=20261201200000"></script>
-<script src="js/ava.js?v=20261201200000"></script>
-<script src="js/games/spike.js?v=20261201200000"></script>
-<script src="js/games/stack.js?v=20261201200000"></script>
-<script src="js/games/knife.js?v=20261201200000"></script>
-<script src="js/games/zigzag.js?v=20261201200000"></script>
-<script src="js/games/colorswitch.js?v=20261201200000"></script>
-<script src="js/games/flappy.js?v=20261201200000"></script>
-<script src="js/games/timber.js?v=20261201200000"></script>
-<script src="js/games/foodhunt.js?v=20261201200000"></script>
-<script src="js/games/avawalk.js?v=20261201200000"></script>
-<script src="js/games/avasniff.js?v=20261201200000"></script>
-<script src="js/games/avamerge.js?v=20261201200000"></script>
-<script src="js/games/bolts.js?v=20261201200000"></script>
-<script src="js/games/piano.js?v=20261201200000"></script>
-<script src="js/games/bakery.js?v=20261201200000"></script>
-<script src="js/games/paint.js?v=20261201200000"></script>
-<script src="js/minis/popit.js?v=20261201200000"></script>
-<script src="js/minis/pin.js?v=20261201200000"></script>
-<script src="js/minis/memory.js?v=20261201200000"></script>
-<script src="js/minis/mole.js?v=20261201200000"></script>
-<script src="js/minis/sudoku4.js?v=20261201200000"></script>
-<script src="js/minis/watersort.js?v=20261201200000"></script>
-<script src="js/minis/ppo.js?v=20261201200000"></script>
-<script src="js/levels.js?v=20261201200000"></script>
-<script src="js/term.js?v=20261201200000"></script>
+<script>const BUILD = '20261201210000';</script>
+<script src="js/core.js?v=20261201210000"></script>
+<script src="js/ava.js?v=20261201210000"></script>
+<script src="js/games/spike.js?v=20261201210000"></script>
+<script src="js/games/stack.js?v=20261201210000"></script>
+<script src="js/games/knife.js?v=20261201210000"></script>
+<script src="js/games/zigzag.js?v=20261201210000"></script>
+<script src="js/games/colorswitch.js?v=20261201210000"></script>
+<script src="js/games/flappy.js?v=20261201210000"></script>
+<script src="js/games/timber.js?v=20261201210000"></script>
+<script src="js/games/foodhunt.js?v=20261201210000"></script>
+<script src="js/games/avawalk.js?v=20261201210000"></script>
+<script src="js/games/avasniff.js?v=20261201210000"></script>
+<script src="js/games/avamerge.js?v=20261201210000"></script>
+<script src="js/games/bolts.js?v=20261201210000"></script>
+<script src="js/games/piano.js?v=20261201210000"></script>
+<script src="js/games/bakery.js?v=20261201210000"></script>
+<script src="js/games/paint.js?v=20261201210000"></script>
+<script src="js/minis/popit.js?v=20261201210000"></script>
+<script src="js/minis/pin.js?v=20261201210000"></script>
+<script src="js/minis/memory.js?v=20261201210000"></script>
+<script src="js/minis/mole.js?v=20261201210000"></script>
+<script src="js/minis/sudoku4.js?v=20261201210000"></script>
+<script src="js/minis/watersort.js?v=20261201210000"></script>
+<script src="js/minis/ppo.js?v=20261201210000"></script>
+<script src="js/levels.js?v=20261201210000"></script>
+<script src="js/term.js?v=20261201210000"></script>
 </body>
 </html>
