@@ -608,7 +608,8 @@ function fitViewport() {
   fullH = Math.max(fullH, window.innerHeight);
   let h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
   const focused = document.activeElement === inp, reported = h < fullH * 0.85;
-  if (focused && !reported) { h = Math.round(fullH * 0.5); top = 0; }
+  // the iPhone keyboard with its ✓ bar is about 403 pt tall on a Max/Plus screen, 378 pt on a 6.1" one and 262 pt on an SE
+  if (focused && !reported) { const sh = Math.max(screen.height || 0, fullH); h = fullH - (sh >= 900 ? 403 : sh >= 780 ? 378 : 262) - 4; top = 0; }
   el.style.setProperty('--vvh', h + 'px'); el.style.setProperty('--vvt', top + 'px');
   el.classList.toggle('kb', focused || reported);
   out.scrollTop = out.scrollHeight;
