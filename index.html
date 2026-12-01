@@ -206,6 +206,19 @@ button{font:inherit;color:inherit}
 .tin{display:flex;align-items:center;gap:6px;margin:0 8px;padding:8px 10px;border-radius:14px;background:#120F1E;flex:0 0 auto;font:500 14px ui-monospace,"SF Mono",Menlo,monospace;min-width:0}
 .tps{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 .tin input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:500 16px ui-monospace,"SF Mono",Menlo,monospace;caret-color:#7CE38B;padding:2px 0;user-select:text;-webkit-user-select:text}
+.trun{flex:0 0 auto;display:flex;align-items:center;gap:6px;border:0;border-radius:11px;background:#22B59B;color:#fff;font:900 20px/1 var(--font-body);padding:7px 13px;cursor:pointer;box-shadow:0 3px 0 #178571}
+.trun:active{transform:translateY(2px);box-shadow:0 1px 0 #178571}
+.trun .rl{display:none;font-size:14px}
+.tin.pending .trun{animation:runPulse 1s ease-in-out infinite}.tin.pending .trun .rl{display:inline}
+@keyframes runPulse{50%{transform:scale(1.08);box-shadow:0 0 0 6px rgba(34,181,155,.35),0 3px 0 #178571}}
+.tgoal.ok{background:#1E9C7C;animation:goalOk .4s ease-out}
+.tgoal.ok .gn{background:#fff;color:#1E9C7C}
+@keyframes goalOk{0%{transform:scale(.97)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.tgoal.fresh{animation:goalIn .55s cubic-bezier(.2,1.4,.4,1),goalGlow 2.4s ease-out}
+@keyframes goalIn{0%{transform:translateY(-8px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes goalGlow{0%,40%{box-shadow:0 0 0 3px #B9A8FF}100%{box-shadow:0 0 0 0 transparent}}
+.gnew{display:block;font-style:normal;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#B9A8FF;margin-bottom:1px}
+.tout .okl{color:#5EE0B5;font-weight:700}.tout .nxl{color:#B9A8FF;font-weight:700}.tout .nxl code{color:#7CE38B}
 .tchips{display:flex;gap:6px;overflow-x:auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom));flex:0 0 auto;scrollbar-width:none}
 .term.kb .tchips{padding-bottom:8px}
 .tchips::-webkit-scrollbar{display:none}
@@ -327,7 +340,7 @@ button{font:inherit;color:inherit}
     <canvas id="termWorld" class="tworld" aria-hidden="true"></canvas>
     <div id="termGoal" class="tgoal"></div>
     <div id="termOut" class="tout" aria-live="polite"></div>
-    <form id="termForm" class="tin" autocomplete="off"><span id="termPs" class="tps"></span><input id="termIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" aria-label="Команда"></form>
+    <form id="termForm" class="tin" autocomplete="off"><span id="termPs" class="tps"></span><input id="termIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" aria-label="Команда"><button id="termRun" class="trun" type="submit" aria-label="Виконати команду"><span class="rl">Виконати</span>↵</button></form>
     <div id="termChips" class="tchips"></div>
     <div id="termSheet" class="tsheet" hidden><div class="tsheet-card"><div class="tsh"><b>Рівні</b><button id="termSheetClose" class="tback" type="button" aria-label="Закрити">✕</button></div><div id="termLevels" class="tlevels"></div></div></div>
    </div>
@@ -394,32 +407,32 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<script>const BUILD = '20261201190000';</script>
-<script src="js/core.js?v=20261201190000"></script>
-<script src="js/ava.js?v=20261201190000"></script>
-<script src="js/games/spike.js?v=20261201190000"></script>
-<script src="js/games/stack.js?v=20261201190000"></script>
-<script src="js/games/knife.js?v=20261201190000"></script>
-<script src="js/games/zigzag.js?v=20261201190000"></script>
-<script src="js/games/colorswitch.js?v=20261201190000"></script>
-<script src="js/games/flappy.js?v=20261201190000"></script>
-<script src="js/games/timber.js?v=20261201190000"></script>
-<script src="js/games/foodhunt.js?v=20261201190000"></script>
-<script src="js/games/avawalk.js?v=20261201190000"></script>
-<script src="js/games/avasniff.js?v=20261201190000"></script>
-<script src="js/games/avamerge.js?v=20261201190000"></script>
-<script src="js/games/bolts.js?v=20261201190000"></script>
-<script src="js/games/piano.js?v=20261201190000"></script>
-<script src="js/games/bakery.js?v=20261201190000"></script>
-<script src="js/games/paint.js?v=20261201190000"></script>
-<script src="js/minis/popit.js?v=20261201190000"></script>
-<script src="js/minis/pin.js?v=20261201190000"></script>
-<script src="js/minis/memory.js?v=20261201190000"></script>
-<script src="js/minis/mole.js?v=20261201190000"></script>
-<script src="js/minis/sudoku4.js?v=20261201190000"></script>
-<script src="js/minis/watersort.js?v=20261201190000"></script>
-<script src="js/minis/ppo.js?v=20261201190000"></script>
-<script src="js/levels.js?v=20261201190000"></script>
-<script src="js/term.js?v=20261201190000"></script>
+<script>const BUILD = '20261201200000';</script>
+<script src="js/core.js?v=20261201200000"></script>
+<script src="js/ava.js?v=20261201200000"></script>
+<script src="js/games/spike.js?v=20261201200000"></script>
+<script src="js/games/stack.js?v=20261201200000"></script>
+<script src="js/games/knife.js?v=20261201200000"></script>
+<script src="js/games/zigzag.js?v=20261201200000"></script>
+<script src="js/games/colorswitch.js?v=20261201200000"></script>
+<script src="js/games/flappy.js?v=20261201200000"></script>
+<script src="js/games/timber.js?v=20261201200000"></script>
+<script src="js/games/foodhunt.js?v=20261201200000"></script>
+<script src="js/games/avawalk.js?v=20261201200000"></script>
+<script src="js/games/avasniff.js?v=20261201200000"></script>
+<script src="js/games/avamerge.js?v=20261201200000"></script>
+<script src="js/games/bolts.js?v=20261201200000"></script>
+<script src="js/games/piano.js?v=20261201200000"></script>
+<script src="js/games/bakery.js?v=20261201200000"></script>
+<script src="js/games/paint.js?v=20261201200000"></script>
+<script src="js/minis/popit.js?v=20261201200000"></script>
+<script src="js/minis/pin.js?v=20261201200000"></script>
+<script src="js/minis/memory.js?v=20261201200000"></script>
+<script src="js/minis/mole.js?v=20261201200000"></script>
+<script src="js/minis/sudoku4.js?v=20261201200000"></script>
+<script src="js/minis/watersort.js?v=20261201200000"></script>
+<script src="js/minis/ppo.js?v=20261201200000"></script>
+<script src="js/levels.js?v=20261201200000"></script>
+<script src="js/term.js?v=20261201200000"></script>
 </body>
 </html>

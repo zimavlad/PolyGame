@@ -393,14 +393,20 @@ function checkGoal(e) {
   let hit = false;
   try { hit = !!g.check(e, S); } catch (_) {}
   if (!hit) return;
-  S.errs = 0; goalEl.classList.remove('needhint');
+  S.errs = 0;
   PG.sfx.coin(); PG.buzz(PG.HAP.success);
+  const n = S.goal + 1, total = S.lv.goals.length;
+  print(`<span class="okl">✅ Завдання ${n} з ${total} виконано!</span>`);
   if (g.say) setTimeout(() => avaSays(g.say), 150);
+  // the card turns green for a moment, so it is clear this task is done and the next one is a new one
+  goalEl.className = 'tgoal ok';
+  goalEl.innerHTML = `<div class="gt"><span class="gn">✓</span><span class="gx"><b>Виконано!</b> ${n < total ? 'Зараз буде наступне завдання…' : 'Це було останнє!'}</span></div>`;
   S.goal++;
-  if (S.goal >= S.lv.goals.length) return setTimeout(win, g.say ? 600 : 250);
-  setTimeout(renderGoal, 120);
+  S.busy = true;
+  setTimeout(() => { S.busy = false; if (S.goal >= total) win(); else { renderGoal(true); print(`<span class="nxl">👉 Нове завдання ${S.goal + 1} з ${total}: ${S.lv.goals[S.goal].task}</span>`); } }, 1300);
 }
 function win() {
+  if (S.won) return;
   S.won = true;
   const first = !P.done.includes(S.lv.n), bones = first ? 3 : 1;
   if (first) P.done.push(S.lv.n); save();
@@ -414,10 +420,11 @@ function win() {
     <div class="gb">${next ? '<button type="button" class="tbtn go" data-a="next">Далі →</button>' : ''}<button type="button" class="tbtn" data-a="levels">Рівні</button></div>`;
   if (!next) avaSays('Ти пройшла весь розділ! Далі буде «Прибирання»: mkdir, mv, rm. Скоро!');
 }
-function renderGoal() {
+function renderGoal(fresh) {
   const g = S.lv.goals[S.goal];
-  goalEl.className = 'tgoal';
-  goalEl.innerHTML = `<div class="gt"><span class="gn">${S.goal + 1}/${S.lv.goals.length}</span><span class="gx">${g.task}</span></div><button type="button" class="tbtn hint" data-a="hint" aria-label="Підказка">💡</button>`;
+  goalEl.className = 'tgoal' + (fresh ? ' fresh' : '');
+  goalEl.innerHTML = `<div class="gt"><span class="gn">${S.goal + 1}/${S.lv.goals.length}</span><span class="gx">${fresh ? '<em class="gnew">Нове завдання</em>' : ''}${g.task}</span></div><button type="button" class="tbtn hint" data-a="hint" aria-label="Підказка">💡</button>`;
+  if (fresh) PG.sfx.pop();
 }
 function showHint() {
   const g = S.lv.goals[S.goal]; if (!g || S.won) return;
@@ -489,7 +496,7 @@ function histDown() {
   renderChips();
 }
 function renderChips() {
-  const c = inp.value ? candidates().slice(0, 8) : [];
+  const w = words().word, c = inp.value ? candidates().filter(x => x.full.trim() !== w).slice(0, 8) : []; // a word already typed in full is no suggestion
   chips.innerHTML = '<button type="button" class="ck key" data-k="tab">⇥ Tab</button><button type="button" class="ck key" data-k="up">↑</button>' +
     c.map((x, i) => `<button type="button" class="ck" data-i="${i}">${esc(x.label)}</button>`).join('') +
     (inp.value ? '' : ['ls', 'cd ..', '-', '/', '~'].map(s => `<button type="button" class="ck sym" data-s="${esc(s)}">${esc(s)}</button>`).join(''));
@@ -510,7 +517,14 @@ inp.addEventListener('keydown', ev => {
   else if (ev.key === 'ArrowUp') { ev.preventDefault(); histUp(); }
   else if (ev.key === 'ArrowDown') { ev.preventDefault(); histDown(); }
 });
-$('termForm').addEventListener('submit', ev => { ev.preventDefault(); const v = inp.value; inp.value = ''; PG.sfx.pick(); run(v); inp.focus(); });
+$('termForm').addEventListener('submit', ev => { ev.preventDefault(); const v = inp.value; inp.value = ''; PG.sfx.pick(); run(v); inp.focus(); pending(); });
+// the ✓ above the iPhone keyboard only hides the keyboard: a typed command then waits, and the ↵ button says so
+const runBtn = $('termRun');
+runBtn.addEventListener('pointerdown', ev => ev.preventDefault()); // keep the keyboard up when it is up
+function pending() { $('termForm').classList.toggle('pending', !!inp.value.trim() && document.activeElement !== inp); }
+inp.addEventListener('blur', () => setTimeout(pending, 50));
+inp.addEventListener('focus', pending);
+inp.addEventListener('input', pending);
 goalEl.addEventListener('click', ev => {
   const b = ev.target.closest('[data-a]'); if (!b) return;
   if (b.dataset.a === 'hint') showHint();
@@ -608,8 +622,8 @@ function fitViewport() {
   fullH = Math.max(fullH, window.innerHeight);
   let h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
   const focused = document.activeElement === inp, reported = h < fullH * 0.85;
-  // the iPhone keyboard with its ✓ bar is about 403 pt tall on a Max/Plus screen, 378 pt on a 6.1" one and 262 pt on an SE
-  if (focused && !reported) { const sh = Math.max(screen.height || 0, fullH); h = fullH - (sh >= 900 ? 403 : sh >= 780 ? 378 : 262) - 4; top = 0; }
+  // the iPhone keyboard with its ✓ bar is about 395 pt tall on a Max/Plus screen (measured), ~372 pt on a 6.1" one, 262 pt on an SE
+  if (focused && !reported) { const sh = Math.max(screen.height || 0, fullH); h = fullH - (sh >= 900 ? 395 : sh >= 780 ? 372 : 262) - 4; top = 0; }
   el.style.setProperty('--vvh', h + 'px'); el.style.setProperty('--vvt', top + 'px');
   el.classList.toggle('kb', focused || reported);
   out.scrollTop = out.scrollHeight;
