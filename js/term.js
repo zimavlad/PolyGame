@@ -106,13 +106,13 @@ const LEVELS = [
     goals: [
       { task: 'Прочитай записку, що лежить удома', h1: 'Читають файли командою cat і назвою файлу', h2: 'cat note.txt', check: e => e.ok && e.read === at('note.txt'),
         why: '<b>cat</b> вивів вміст файлу прямо в терміналі. Тепер ти знаєш, хто злодій 😼' },
-      { task: 'Іди у двір', h1: 'Переходять командою cd і назвою папки', h2: 'cd yard', check: e => e.ok && e.cmd === 'cd' && e.cwd === at('yard'),
+      { task: 'Іди у двір', h1: 'Переходять командою cd і назвою папки', h2: 'cd yard', check: e => e.ok && e.cmd === 'cd' && e.cwd === at('yard'), now: S => S.cwd === at('yard'),
         why: 'Дивись на карту: Ава у дворі. А ліворуч від $ тепер <b>~/yard</b>: так термінал показує, де ти.' },
       { task: 'Обшукай двір', h1: 'Яка команда показує, що тут лежить?', h2: 'ls', check: e => e.ok && e.listed === at('yard'),
         why: 'У дворі є свої папки, doghouse і garden. Карта росте!' },
       { task: 'Тут є файл зі слідом. Прочитай його', h1: 'Глянь, що вивів ls. Слід — це paw', h2: 'cat paw.txt', check: e => e.ok && e.read === at('yard/paw.txt') },
-      { task: 'Повернися назад у дім', h1: 'Дві крапки .. означають «на рівень вище»', h2: 'cd ..', check: e => e.ok && e.cmd === 'cd' && e.cwd === HOME && e.cwdBefore === at('yard'),
-        why: 'Двір лежить усередині дому, тому <b>..</b> повернуло тебе додому.' },
+      { task: 'Повернися назад у дім', h1: 'Дві крапки .. означають «на рівень вище»', h2: 'cd ..', check: e => e.ok && e.cmd === 'cd' && e.cwd === HOME && e.cwdBefore !== HOME, now: S => S.cwd === HOME,
+        why: 'Двір лежить усередині дому, тому «на рівень вище» з двору — це дім. Саме це й означає <b>..</b>' },
       { task: 'Знайди, що кіт залишив на кухні', h1: 'Зайди на кухню (cd), роззирнися (ls), прочитай (cat)', h2: 'cd kitchen, потім ls, потім cat fur.txt', check: e => e.ok && e.read === at('kitchen/fur.txt'),
         why: 'Ти сама поєднала <b>cd</b>, <b>ls</b> і <b>cat</b>. Саме так і працюють у терміналі!' }
     ] },
@@ -130,14 +130,14 @@ const LEVELS = [
       return h;
     },
     goals: [
-      { task: 'Стрибни в холодильник (kitchen/fridge) одним кроком', h1: 'Шлях пишуть через /: спершу кухня, потім холодильник', h2: 'cd kitchen/fridge', check: e => e.ok && e.cmd === 'cd' && e.cwd === at('kitchen/fridge') && e.cwdBefore === HOME,
-        why: 'Одна команда замість двох. Подивись на карту: шлях від дому до Ави підсвічений.' },
+      { task: 'Стрибни в холодильник (kitchen/fridge) одним кроком', h1: 'Шлях пишуть через /: спершу кухня, потім холодильник', h2: 'cd kitchen/fridge', check: e => e.ok && e.cmd === 'cd' && e.cwd === at('kitchen/fridge'), now: S => S.cwd === at('kitchen/fridge'),
+        why: e => e && e.cwdBefore === HOME ? 'Одна команда замість двох. Подивись на карту: шлях від дому до Ави підсвічений.' : 'Ти на місці! А можна було одним кроком: <b>cd kitchen/fridge</b>. Спробуй так наступного разу.' },
       { task: 'Обшукай холодильник', h1: 'Команда «що тут»', h2: 'ls', check: e => e.ok && e.listed === at('kitchen/fridge') },
       { task: 'Прочитай, що лишив кіт', h1: 'Файл від кота — msg.txt', h2: 'cat msg.txt', check: e => e.ok && e.read === at('kitchen/fridge/msg.txt') },
-      { task: 'Повернися додому одним стрибком', h1: 'Знак дому — тильда ~', h2: 'cd ~', check: e => e.ok && e.cmd === 'cd' && e.cwd === HOME && e.cwdBefore === at('kitchen/fridge'),
-        why: '<b>~</b> працює звідки завгодно — це твоя телепортація додому.' },
-      { task: 'Біжи в будку з Tab: набери <code>cd y</code>, тисни <b>⇥ Tab</b>, допиши <code>d</code> і знову Tab, потім ↵', h1: 'Tab дописує назву, якщо перші літери вже набрані', h2: 'cd y → Tab → d → Tab → ↵', check: e => e.ok && e.cmd === 'cd' && e.cwd === at('yard/doghouse') && e.usedTab,
-        why: 'Tab — найкорисніша клавіша в терміналі: менше друкуєш, менше помилок.' },
+      { task: 'Повернися додому одним стрибком', h1: 'Знак дому — тильда ~', h2: 'cd ~', check: e => e.ok && e.cmd === 'cd' && e.cwd === HOME && e.cwdBefore !== HOME,
+        why: e => e && /~|^cd\s*$/.test(e.raw) ? '<b>~</b> працює звідки завгодно — це твоя телепортація додому.' : 'Дійшла! А спробуй колись <b>cd ~</b>: це телепортація додому звідки завгодно, одним кроком.' },
+      { task: 'Біжи в будку з Tab: набери <code>cd y</code>, тисни <b>⇥ Tab</b>, допиши <code>d</code> і знову Tab, потім ↵', h1: 'Tab дописує назву, якщо перші літери вже набрані', h2: 'cd y → Tab → d → Tab → ↵', check: e => e.ok && e.cmd === 'cd' && e.cwd === at('yard/doghouse'), now: S => S.cwd === at('yard/doghouse'),
+        why: e => e && e.usedTab ? 'Tab — найкорисніша клавіша в терміналі: менше друкуєш, менше помилок.' : 'Ти в будці! Наступного разу спробуй ⇥ Tab: набери перші літери, і термінал допише сам.' },
       { task: 'Обшукай будку', h1: 'Команда «що тут»', h2: 'ls', check: e => e.ok && e.listed === at('yard/doghouse'),
         why: 'Тільки ковдра… Але Ава гарчить: кіт десь тут! Далі — наступна глава.' }
     ] },
@@ -179,7 +179,7 @@ const LEVELS = [
     },
     goals: [
       { task: 'Кіт знову лишив записку вдома', h1: 'Записки читають через cat', h2: 'cat note.txt', check: e => e.ok && e.read === at('note.txt') },
-      { task: 'Знайди кісточку', h1: S => `Розгадка: ${S.spot.dir}. Не забудь -a`, h2: S => `cd ~/${S.spot.dir}, потім ls -a, потім cat .bone`, check: (e, S) => e.ok && e.read === at(S.spot.dir + '/.bone') }
+      { task: 'Знайди кісточку. Застрягла? <code>ava sniff --deep</code> покаже, куди йти', h1: S => `Розгадка: ${S.spot.dir}. Не забудь -a`, h2: S => `cd ~/${S.spot.dir}, потім ls -a, потім cat .bone`, check: (e, S) => e.ok && e.read === at(S.spot.dir + '/.bone') }
     ] }
 ];
 
@@ -297,6 +297,7 @@ function run(raw) {
   e.cmd = cmd; e.args = rest.filter(a => !a.startsWith('-'));
   try { exec(cmd, rest, e); } catch (err) { txt('Щось пішло не так: ' + err.message, 'er'); }
   e.cwd = S.cwd;
+  S.events.push(e);
   if (e.ok && e.cmd === 'cd') S.visited.add(S.cwd);
   if (!e.ok) { S.errs++; if (S.errs >= 2) goalEl.classList.add('needhint'); }
   checkGoal(e);
@@ -412,6 +413,7 @@ function ava(a, e) {
         n = +v;
       }
       if (n > 20) return err('ava: too many barks', 'Сусіди не витримають 😄 Не більше 20');
+      if (i < 0 && a.some(x => /^\d+$/.test(x))) setTimeout(() => print('<span class="hn">💡 Число треба писати після прапорця -n: <code>ava bark -n 3</code></span>'), 100);
       e.ava.n = n; S.pose = 'happy'; S.poseUntil = t + 0.4 + n * 0.26;
       const b = n ? Array(n).fill('Гав!').join(' ') : '…';
       avaSays(b, b.length > 30 ? 'Гав! ×' + n : b);
@@ -420,6 +422,7 @@ function ava(a, e) {
     }
     case 'sniff': {
       e.ava.deep = a.includes('--deep') || a.includes('-d');
+      if (!e.ava.deep && a.includes('deep')) setTimeout(() => print('<span class="hn">💡 Прапорці пишуть з рисками: <code>--deep</code></span>'), 100);
       S.pose = 'sniff'; S.poseUntil = t + 1.6;
       let msg = S.lv.sniff ? S.lv.sniff(S, e.ava.deep) : null;
       if (!msg) {
@@ -445,21 +448,34 @@ function bark() { if (PG.tone) { PG.tone(430, 0.09, 'square', 0.05, 0, 0.55); PG
 
 /* ================= goals ================= */
 function checkGoal(e) {
-  if (S.won) return;
+  if (S.won || S.advancing) return;
   const g = S.lv.goals[S.goal];
   let hit = false;
   try { hit = !!g.check(e, S); } catch (_) {}
-  if (!hit) return;
+  if (hit) completeGoal(g, e);
+}
+// a goal already done before it showed up (a file read early, already standing in the right folder) counts at once
+function doneAhead(g) {
+  try { return g.now ? !!g.now(S) : S.events.some(ev => g.check(ev, S)); } catch (_) { return false; }
+}
+function completeGoal(g, e, early) {
   S.errs = 0; S.hintStep = 0;
   PG.sfx.coin(); PG.buzz(PG.HAP.success);
   const n = S.goal + 1, total = S.lv.goals.length;
-  print(`<span class="okl">✅ Завдання ${n} з ${total} виконано!</span>`);
-  if (g.why) setTimeout(() => why(g.why), 200);
+  print(`<span class="okl">✅ Завдання ${n} з ${total} виконано!${early ? ' Ти це вже зробила раніше 😎' : ''}</span>`);
+  const w = typeof g.why === 'function' ? g.why(e, S) : g.why;
+  if (w) setTimeout(() => why(w), 200);
   // the card turns green for a moment, so it is clear this task is done and the next one is new
   goalEl.className = 'tgoal ok';
   goalEl.innerHTML = `<div class="gt"><span class="gn">✓</span><span class="gx"><b>Виконано!</b> ${n < total ? 'Зараз буде наступне завдання…' : 'Це було останнє!'}</span></div>`;
-  S.goal++;
-  setTimeout(() => { if (S.goal >= total) win(); else { renderGoal(true); print(`<span class="nxl">👉 Нове завдання: ${S.lv.goals[S.goal].task}</span>`); } }, 1500);
+  S.goal++; S.advancing = true;
+  setTimeout(() => {
+    S.advancing = false; // commands typed meanwhile are in S.events and are caught by doneAhead below
+    if (S.goal >= total) return win();
+    renderGoal(true); print(`<span class="nxl">👉 Нове завдання: ${S.lv.goals[S.goal].task}</span>`);
+    const next = S.lv.goals[S.goal];
+    if (doneAhead(next)) setTimeout(() => { if (!S.advancing && S.lv.goals[S.goal] === next) completeGoal(next, null, true); }, 900);
+  }, 1500);
 }
 function win() {
   if (S.won) return;
@@ -479,7 +495,7 @@ function win() {
 }
 function renderGoal(fresh) {
   const g = S.lv.goals[S.goal];
-  goalEl.className = 'tgoal' + (fresh ? ' fresh' : '');
+  goalEl.className = 'tgoal' + (fresh ? ' fresh' : ''); S.goalAt = now();
   goalEl.innerHTML = `<div class="gt"><span class="gn">${S.goal + 1}/${S.lv.goals.length}</span><span class="gx">${fresh ? '<em class="gnew">Нове завдання</em>' : ''}${g.task}</span></div><button type="button" class="tbtn hint" data-a="hint" aria-label="Підказка">💡</button>`;
   if (fresh) PG.sfx.pop();
 }
@@ -510,7 +526,7 @@ $('termBook').addEventListener('click', () => { PG.sfx.pick(); showLesson(); });
 /* ================= levels ================= */
 function load(n) {
   const lv = LEVELS.find(l => l.n === n) || LEVELS[0];
-  Object.assign(S, { lv, goal: 0, prev: HOME, seen: new Set(), seenAll: new Set(), visited: new Set([HOME]), errs: 0, hints: 0, hintStep: 0, cmds: 0, won: false, pose: lv.n === 1 ? 'sleep' : 'idle', poseUntil: lv.n === 1 ? 1e9 : 0, moveAt: now(), t0: now(), bubble: null, from: null, parts: [] });
+  Object.assign(S, { lv, goal: 0, events: [], advancing: false, goalAt: now(), prev: HOME, seen: new Set(), seenAll: new Set(), visited: new Set([HOME]), errs: 0, hints: 0, hintStep: 0, cmds: 0, won: false, pose: lv.n === 1 ? 'sleep' : 'idle', poseUntil: lv.n === 1 ? 1e9 : 0, moveAt: now(), t0: now(), bubble: null, from: null, parts: [] });
   if (lv.setup) lv.setup(S);
   S.fs = root(lv.tree ? lv.tree(S) : house());
   S.cwd = lv.start ? at(lv.start) : HOME;
@@ -637,6 +653,7 @@ function draw() {
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2A2540'); g.addColorStop(1, '#221E34');
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   if (t > S.poseUntil) S.pose = 'idle';
+  if (S.lv && !S.won && !S.advancing && t - S.goalAt > 40 && !goalEl.classList.contains('needhint') && !goalEl.classList.contains('ok')) goalEl.classList.add('needhint');
   const mapOn = S.lv && S.lv.room !== false && S.cwd.startsWith(HOME);
   if (!mapOn) drawStage(c, W, H, t); else if (H < 110) drawCrumbs(c, W, H, t); else drawTree(c, W, H, t);
   // confetti
