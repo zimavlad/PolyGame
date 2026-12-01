@@ -327,7 +327,7 @@ $('updGo').addEventListener('click', () => {
   requestAnimationFrame(() => { const n = $('libNew'); if (n) n.scrollIntoView({ block: 'start' }); });
 });
 // short news after a smaller update: shown on the next NEWS_SHOWS launches, then never again
-const NEWS_KEY = 'walk-fix-2', NEWS_SHOWS = 3;
+const NEWS_KEY = 'treats-fix-wish', NEWS_SHOWS = 3;
 function maybeShowNews(force) {
   const el = $('news'); if (!el) return false;
   const n = Number(store.get('polygame.news.' + NEWS_KEY, 0)) || 0;
@@ -337,6 +337,62 @@ function maybeShowNews(force) {
   return true;
 }
 $('newsGo').addEventListener('click', () => { $('news').hidden = true; PG.sfx.pick(); PG.buzz(PG.HAP.light); });
+$('newsWish').addEventListener('click', () => { $('news').hidden = true; openWish('news'); });
+
+/* ================= "Хочу, щоб…": Polina's wishes ================= */
+// A free-text wish goes to our play-log collector as a 'wish' event (server/analyze.mjs lists them under "Wishes").
+// The queue lives in localStorage, so a wish written offline goes out later. The draft is kept too: a self-update
+// reloads the page from the menu and must not eat what she typed.
+const WISH_MAX = 1000;
+const wishes = () => { const w = store.get('polygame.wishes', []); return Array.isArray(w) ? w : []; };
+function wishSent(w) { // still in the outgoing log queue means it has not reached us yet
+  const q = store.get('polygame.logq', []);
+  return !(Array.isArray(q) && q.some(e => e && e.e === 'wish' && e.at === w.t));
+}
+function renderWishes() {
+  const list = wishes(), ul = $('wishList');
+  $('wishPast').hidden = !list.length;
+  ul.textContent = '';
+  for (const w of list.slice().reverse()) {
+    const li = document.createElement('li'), sm = document.createElement('small');
+    li.textContent = w.text;
+    const d = new Date(w.t);
+    sm.textContent = d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) + ' · ' + (wishSent(w) ? 'надіслано ✓' : 'надішлеться, коли буде інтернет');
+    li.appendChild(sm); ul.appendChild(li);
+  }
+}
+function wishInput() {
+  const t = $('wishText'), v = t.value;
+  $('wishCount').textContent = `${v.length} / ${WISH_MAX}`;
+  $('wishSend').disabled = !v.trim();
+  store.set('polygame.wishDraft', v);
+}
+function openWish(from) {
+  $('wishForm').hidden = false; $('wishDone').hidden = true;
+  $('wishText').value = store.get('polygame.wishDraft', '') || '';
+  wishInput(); renderWishes();
+  $('wish').hidden = false; PG.sfx.pop(); PG.buzz(PG.HAP.light);
+  PG.log('wish_open', { from });
+  setTimeout(() => $('wishText').focus(), 350);
+}
+function sendWish() {
+  const text = $('wishText').value.trim().slice(0, WISH_MAX);
+  if (!text) return;
+  const t = Date.now();
+  store.set('polygame.wishes', wishes().concat([{ t, text }]).slice(-50));
+  store.set('polygame.wishDraft', '');
+  store.set('polygame.news.' + NEWS_KEY, NEWS_SHOWS); // she found the button, the news sheet has done its job
+  PG.log('wish', { text, at: t });
+  if (PG.LOG && PG.LOG.flush) PG.LOG.flush().then(renderWishes, renderWishes);
+  $('wishText').blur();
+  $('wishForm').hidden = true; $('wishDone').hidden = false; renderWishes();
+  PG.sfx.win(); PG.buzz(PG.HAP.success);
+}
+$('btnWish').addEventListener('click', () => { PG.sfx.pick(); openWish('menu'); });
+$('wishText').addEventListener('input', wishInput);
+$('wishSend').addEventListener('click', sendWish);
+$('wishMore').addEventListener('click', () => { $('wishForm').hidden = false; $('wishDone').hidden = true; wishInput(); $('wishText').focus(); });
+$('wishClose').addEventListener('click', () => { $('wish').hidden = true; PG.sfx.back(); });
 // Ava in the menu: sits and wags (her idle cycle); a tap makes her hop with joy and bark
 let menuHopAt = -9;
 (function menuAva() {

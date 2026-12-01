@@ -139,6 +139,11 @@ line('toggles', JSON.stringify(count(by('toggle'), t => `${t.what}:${t.on ? 'on'
 line('app hidden (backgrounded)', by('vis').filter(v => v.h).length);
 line('self-updates applied', by('update').length);
 
+head('Wishes ("Хочу, щоб…")');
+const wishEv = by('wish');
+if (!wishEv.length) console.log('  none');
+for (const w of wishEv) console.log(`  ${new Date(w.t).toISOString().slice(0, 16).replace('T', ' ')}  [${String(w.did || '').slice(0, 6)}]  ${w.text}`);
+
 head('Errors');
 const errs = by('err');
 if (!errs.length) console.log('  none');

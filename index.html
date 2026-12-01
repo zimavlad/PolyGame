@@ -150,6 +150,24 @@ button{font:inherit;color:inherit}
 .news-list b{display:block;font-family:var(--font-display);font-weight:800;font-size:15px;line-height:1.2}
 .news-list span.t{display:block;font-weight:800;font-size:13px;color:var(--ink-soft);line-height:1.3;margin-top:2px}
 .news .btn{display:block;margin:0 auto;width:calc(100% - 64px);max-width:280px;font-size:20px;padding:15px 22px;animation:updUp .5s .8s both,updBeat 1.6s 1.4s ease-in-out infinite}
+.btn.wishbtn{background:linear-gradient(135deg,#FFB86B,#F47FB0 55%,#8E7BFF);box-shadow:0 6px 0 #B5507F}
+.btn.wishbtn:active{box-shadow:0 2px 0 #B5507F}
+.btn.wishbtn:disabled{opacity:.45;cursor:default}
+.news-link{display:block;margin:8px auto 0}
+.news .btn.wishbtn{animation:none}
+.wish-hero{background:linear-gradient(135deg,#8E7BFF 0%,#F47FB0 55%,#FFB86B 100%)}
+.wish-body{padding:0 20px}
+.wish-sub{margin:12px 0 10px;color:var(--ink-soft);font-weight:800;font-size:14px;line-height:1.35}
+.wish textarea{display:block;width:100%;box-sizing:border-box;resize:none;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:800 16px/1.35 var(--font-body);color:var(--ink);background:var(--chip);user-select:text;-webkit-user-select:text;touch-action:auto;outline:none}
+.wish textarea:focus{border-color:#F47FB0}
+.wish-count{margin:4px 2px 12px;text-align:right;color:var(--ink-soft);font-weight:800;font-size:11px;opacity:.7}
+.wish-big{margin:16px 0 0;font-family:var(--font-display);font-weight:800;font-size:24px}
+.wish-done .btn{margin-top:4px}
+.wish-past{margin:16px 20px 0;border-top:2px solid var(--line);padding-top:10px}
+.wish-h{margin:0 0 6px;font-weight:900;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.wish-past ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.wish-past li{background:var(--chip);border-radius:14px;padding:8px 12px;font-weight:800;font-size:13px;line-height:1.35;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.wish-past li small{display:block;color:var(--ink-soft);font-size:11px;margin-top:3px}
 @media (max-height:720px){.news-hero{height:92px}.news-hero img{height:100px}.news-hero .tag{display:none}.news-hero h2{bottom:12px;font-size:22px}.news-sub{display:none}.news-list{margin-top:10px;gap:6px}.news-list li{padding:7px 10px;gap:10px}.news-list .ic{flex-basis:36px;height:36px;font-size:20px;border-radius:11px}.news-list b{font-size:14px}.news-list span.t{font-size:12px}.news .btn{padding:13px 20px;font-size:18px}}
 @keyframes newsIn{from{transform:translateY(40px) scale(.92);opacity:0}to{transform:none;opacity:1}}
 @keyframes newsHop{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(3deg)}}
@@ -192,6 +210,7 @@ button{font:inherit;color:inherit}
         <button id="btnPath" class="btn" type="button">Шлях<small id="pathInfo">Рівень 1</small></button>
         <button id="btnEndless" class="btn teal" type="button">Нескінченна гра<small id="endlessInfo">Рекорд 0</small></button>
         <button id="btnLibrary" class="btn violet" type="button">Ігротека<small id="libInfo">Аркади й міні-ігри</small></button>
+        <button id="btnWish" class="btn wishbtn" type="button">Хочу, щоб…<small>Напиши, що додати в гру</small></button>
       </div>
       <p id="ver" class="ver"></p>
       <p class="ver">Гра надсилає анонімну статистику партій, щоб ми її покращували.</p>
@@ -217,15 +236,33 @@ button{font:inherit;color:inherit}
 
   <div id="news" class="overlay news" hidden>
     <div class="news-card" role="dialog" aria-labelledby="newsTitle">
-      <div class="news-hero"><span class="tag">ОНОВЛЕННЯ</span><h2 id="newsTitle">Свіже оновлення!</h2><img src="img/ava/jump.webp" alt="" draggable="false"></div>
-      <p class="news-sub">Що змінилося з минулого разу</p>
+      <div class="news-hero"><span class="tag">ДЛЯ ПОЛІ</span><h2 id="newsTitle">Поля, полагодили!</h2><img src="img/ava/jump.webp" alt="" draggable="false"></div>
+      <p class="news-sub">Дякуємо, що сказала! Ось що нового</p>
       <ul class="news-list">
-        <li style="--i:0"><span class="ic" style="--c:#FFE3C2"><img src="img/ava/happy.webp" alt=""></span><div><b>Прогулянка з Авою</b><span class="t">Тепер справжня пригода: наздожени білку, впіймай м'ячик, вмикай зумі й пригинайся під гілками</span></div></li>
-        <li style="--i:1"><span class="ic" style="--c:#E6DCFF">🔩</span><div><b>Гайки</b><span class="t">Болти стоять як справжні, «назад» безкоштовний. Застрягла? Гра підкаже</span></div></li>
-        <li style="--i:2"><span class="ic" style="--c:#FFF1D6">🍪</span><div><b>Ласощі для Ави</b><span class="t">Смаколики більше не крутяться. Є комбо й золоте печиво, яке все покращує</span></div></li>
-        <li style="--i:3"><span class="ic" style="--c:#D9F5EE">🎹</span><div><b>Піаніно</b><span class="t">Нова іконка й 17 мелодій. Яку зіграєш першою?</span></div></li>
+        <li style="--i:0"><span class="ic" style="--c:#FFF1D6">🍪</span><div><b>Ласощі для Ави працюють</b><span class="t">Смаколики знову котяться й не стоять стовпчиком. Однакові злипаються, щойно торкнуться</span></div></li>
+        <li style="--i:1"><span class="ic" style="--c:#FFE1E8">✨</span><div><b>Нова кнопка «Хочу, щоб…»</b><span class="t">Вона в меню. Напиши, що хочеш у грі: нову гру, рівень, персонажа, будь-що. Ми прочитаємо й зробимо!</span></div></li>
       </ul>
       <button id="newsGo" class="btn" type="button">Погнали!</button>
+      <button id="newsWish" class="link news-link" type="button">Написати бажання зараз</button>
+    </div>
+  </div>
+
+  <div id="wish" class="overlay news wish" hidden>
+    <div class="news-card" role="dialog" aria-labelledby="wishTitle">
+      <div class="news-hero wish-hero"><span class="tag">ТВОЄ БАЖАННЯ</span><h2 id="wishTitle">Хочу, щоб…</h2><img src="img/ava/happy.webp" alt="" draggable="false"></div>
+      <div id="wishForm" class="wish-body">
+        <p class="wish-sub">Напиши, що додати чи змінити в грі. Ми прочитаємо кожне бажання й зробимо його.</p>
+        <textarea id="wishText" maxlength="1000" rows="5" placeholder="…Ава могла плавати в морі" aria-label="Твоє бажання"></textarea>
+        <p id="wishCount" class="wish-count">0 / 1000</p>
+        <button id="wishSend" class="btn wishbtn" type="button" disabled>Надіслати</button>
+      </div>
+      <div id="wishDone" class="wish-body wish-done" hidden>
+        <p class="wish-big">Дякуємо! 💌</p>
+        <p class="wish-sub">Бажання вже летить до нас. Ми його прочитаємо й візьмемося до роботи.</p>
+        <button id="wishMore" class="btn wishbtn" type="button">Ще бажання</button>
+      </div>
+      <div id="wishPast" class="wish-past" hidden><p class="wish-h">Твої бажання</p><ul id="wishList"></ul></div>
+      <button id="wishClose" class="link news-link" type="button">Закрити</button>
     </div>
   </div>
 
@@ -290,31 +327,31 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<script>const BUILD = '20261201120000';</script>
-<script src="js/core.js?v=20261201120000"></script>
-<script src="js/ava.js?v=20261201120000"></script>
-<script src="js/games/spike.js?v=20261201120000"></script>
-<script src="js/games/stack.js?v=20261201120000"></script>
-<script src="js/games/knife.js?v=20261201120000"></script>
-<script src="js/games/zigzag.js?v=20261201120000"></script>
-<script src="js/games/colorswitch.js?v=20261201120000"></script>
-<script src="js/games/flappy.js?v=20261201120000"></script>
-<script src="js/games/timber.js?v=20261201120000"></script>
-<script src="js/games/foodhunt.js?v=20261201120000"></script>
-<script src="js/games/avawalk.js?v=20261201120000"></script>
-<script src="js/games/avasniff.js?v=20261201120000"></script>
-<script src="js/games/avamerge.js?v=20261201120000"></script>
-<script src="js/games/bolts.js?v=20261201120000"></script>
-<script src="js/games/piano.js?v=20261201120000"></script>
-<script src="js/games/bakery.js?v=20261201120000"></script>
-<script src="js/games/paint.js?v=20261201120000"></script>
-<script src="js/minis/popit.js?v=20261201120000"></script>
-<script src="js/minis/pin.js?v=20261201120000"></script>
-<script src="js/minis/memory.js?v=20261201120000"></script>
-<script src="js/minis/mole.js?v=20261201120000"></script>
-<script src="js/minis/sudoku4.js?v=20261201120000"></script>
-<script src="js/minis/watersort.js?v=20261201120000"></script>
-<script src="js/minis/ppo.js?v=20261201120000"></script>
-<script src="js/levels.js?v=20261201120000"></script>
+<script>const BUILD = '20261201130000';</script>
+<script src="js/core.js?v=20261201130000"></script>
+<script src="js/ava.js?v=20261201130000"></script>
+<script src="js/games/spike.js?v=20261201130000"></script>
+<script src="js/games/stack.js?v=20261201130000"></script>
+<script src="js/games/knife.js?v=20261201130000"></script>
+<script src="js/games/zigzag.js?v=20261201130000"></script>
+<script src="js/games/colorswitch.js?v=20261201130000"></script>
+<script src="js/games/flappy.js?v=20261201130000"></script>
+<script src="js/games/timber.js?v=20261201130000"></script>
+<script src="js/games/foodhunt.js?v=20261201130000"></script>
+<script src="js/games/avawalk.js?v=20261201130000"></script>
+<script src="js/games/avasniff.js?v=20261201130000"></script>
+<script src="js/games/avamerge.js?v=20261201130000"></script>
+<script src="js/games/bolts.js?v=20261201130000"></script>
+<script src="js/games/piano.js?v=20261201130000"></script>
+<script src="js/games/bakery.js?v=20261201130000"></script>
+<script src="js/games/paint.js?v=20261201130000"></script>
+<script src="js/minis/popit.js?v=20261201130000"></script>
+<script src="js/minis/pin.js?v=20261201130000"></script>
+<script src="js/minis/memory.js?v=20261201130000"></script>
+<script src="js/minis/mole.js?v=20261201130000"></script>
+<script src="js/minis/sudoku4.js?v=20261201130000"></script>
+<script src="js/minis/watersort.js?v=20261201130000"></script>
+<script src="js/minis/ppo.js?v=20261201130000"></script>
+<script src="js/levels.js?v=20261201130000"></script>
 </body>
 </html>
