@@ -42,7 +42,7 @@
       function drop() {
         if (s.cool > 0 || inst.over) return;
         const r = RAD[s.cur];
-        s.items.push({ id: ++s.idc, k: s.cur, x: clamp(s.aim, r, 1 - r), y: -r - 0.02, vx: 0, vy: 0.3, rot: rand(-0.15, 0.15), vr: 0, born: s.t, gold: s.curGold });
+        s.items.push({ id: ++s.idc, k: s.cur, x: clamp(s.aim + rand(-0.004, 0.004), r, 1 - r), y: -r - 0.02, vx: 0, vy: 0.3, rot: rand(-0.15, 0.15), vr: 0, born: s.t, gold: s.curGold });
         s.cur = s.next; s.curGold = s.nextGold; s.nextGold = false; s.next = randi(maxSpawn + 1);
         // now and then a golden biscuit: whatever it touches goes one step up the ladder
         if (inst.stats.drops % 11 === 9) { s.nextGold = true; s.next = 0; } s.cool = 0.45; inst.stats.drops++;
@@ -78,24 +78,31 @@
         for (const it of s.items) {
           it.vy += g * dt; it.x += it.vx * dt; it.y += it.vy * dt;
           it.vx *= Math.pow(0.6, dt);
-          // treats lean a little when nudged and settle back upright, they never spin
-          it.vr += (-it.rot * 18 - it.vr * 6) * dt; it.rot = clamp(it.rot + it.vr * dt, -0.35, 0.35);
           const r = RAD[it.k];
           if (it.x < r) { it.x = r; it.vx = Math.abs(it.vx) * 0.2; }
           if (it.x > 1 - r) { it.x = 1 - r; it.vx = -Math.abs(it.vx) * 0.2; }
-          if (it.y > H - r) { it.y = H - r; if (it.vy > 0.6) PG.buzz(PG.HAP.tick); it.vy = -Math.abs(it.vy) * 0.15; it.vr += it.vx * 0.8; }
+          if (it.y > H - r) { it.y = H - r; if (it.vy > 0.6) PG.buzz(PG.HAP.tick); it.vy = -Math.abs(it.vy) * 0.15; it.vx *= Math.pow(0.08, dt); }
+          // treats roll: they turn only while they move sideways and stop turning when they stop
+          if (Math.abs(it.vx) > 0.004) it.rot += it.vx / r * dt;
         }
         for (let iter = 0; iter < 4; iter++) {
           for (let i = 0; i < s.items.length; i++) for (let j = i + 1; j < s.items.length; j++) {
             const a = s.items[i], b = s.items[j]; if (a.dead || b.dead) continue;
-            const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1e-6, ra = RAD[a.k], rb = RAD[b.k], ov = ra + rb - d;
+            let dx = b.x - a.x; const dy = b.y - a.y;
+            const ra = RAD[a.k], rb = RAD[b.k];
+            // one treat balanced right on top of another rolls off instead of standing on it like a tower
+            if (Math.abs(dx) < 0.002 && Math.abs(dy) < ra + rb) { const nudge = (a.id + b.id) % 2 ? 0.003 : -0.003; (dy > 0 ? b : a).x += nudge; dx = b.x - a.x; }
+            const d = Math.hypot(dx, dy) || 1e-6, ov = ra + rb - d;
+            // the pictures are a bit larger than the round body, so treats that look like they touch also merge
+            if (iter === 0 && ov > -0.012) {
+              if ((a.gold || b.gold) && !(a.gold && b.gold)) { const gld = a.gold ? a : b, other = a.gold ? b : a; gld.k = other.k; gld.gold = false; merge(gld, other, A); continue; }
+              if (a.k === b.k) { merge(a, b, A); continue; }
+            }
             if (ov > 0) {
-              if (iter === 0 && (a.gold || b.gold) && !(a.gold && b.gold)) { const gld = a.gold ? a : b, other = a.gold ? b : a; gld.k = other.k; gld.gold = false; merge(gld, other, A); continue; }
-              if (a.k === b.k && iter === 0) { merge(a, b, A); continue; }
               const nx = dx / d, ny = dy / d, ma = ra * ra, mb = rb * rb, sum = ma + mb;
               a.x -= nx * ov * (mb / sum); a.y -= ny * ov * (mb / sum); b.x += nx * ov * (ma / sum); b.y += ny * ov * (ma / sum);
               const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-              if (rv < 0) { const imp = -1.15 * rv / (1 / ma + 1 / mb); a.vx -= imp / ma * nx; a.vy -= imp / ma * ny; b.vx += imp / mb * nx; b.vy += imp / mb * ny; a.vr -= rv * nx * 0.4; b.vr += rv * nx * 0.4; }
+              if (rv < 0) { const imp = -1.15 * rv / (1 / ma + 1 / mb); a.vx -= imp / ma * nx; a.vy -= imp / ma * ny; b.vx += imp / mb * nx; b.vy += imp / mb * ny; }
             }
           }
           s.items = s.items.filter(it => !it.dead);
