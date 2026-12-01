@@ -168,6 +168,54 @@ button{font:inherit;color:inherit}
 .wish-past ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .wish-past li{background:var(--chip);border-radius:14px;padding:8px 12px;font-weight:800;font-size:13px;line-height:1.35;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
 .wish-past li small{display:block;color:var(--ink-soft);font-size:11px;margin-top:3px}
+.term{position:fixed;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100%);z-index:7;display:flex;flex-direction:column;background:#1B1828;color:#E8E6F3;padding:env(safe-area-inset-top) 0 0;box-sizing:border-box;max-width:560px;margin:0 auto}
+.term[hidden]{display:none}
+.tbar{display:flex;align-items:center;gap:8px;padding:6px 10px;flex:0 0 auto}
+.tbar b{flex:1;font-family:var(--font-display);font-weight:800;font-size:16px}
+.tback{width:36px;height:36px;border-radius:12px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:18px;font-weight:900;cursor:pointer}
+.tlvl{border:0;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:900 12px var(--font-body);padding:8px 12px;cursor:pointer}
+.tworld{display:block;width:calc(100% - 16px);margin:0 8px;height:clamp(120px,26vh,210px);border-radius:18px;flex:0 0 auto}
+.term.kb .tworld{height:92px}
+.tgoal{display:flex;align-items:center;gap:8px;margin:8px 8px 0;padding:9px 10px 9px 12px;border-radius:16px;background:#2C2742;flex:0 0 auto}
+.tgoal .gt{flex:1;display:flex;gap:9px;align-items:flex-start;font-weight:800;font-size:14px;line-height:1.35}
+.tgoal .gn{flex:0 0 auto;background:#7765EE;color:#fff;border-radius:999px;padding:1px 8px;font-size:12px;margin-top:1px}
+.tgoal code{font-family:ui-monospace,Menlo,monospace;background:#120F1E;color:#7CE38B;padding:1px 6px;border-radius:6px;font-size:13px;white-space:nowrap}
+.tgoal.won{background:linear-gradient(135deg,#22B59B,#7765EE)}
+.tgoal.won .gt{flex-direction:column;gap:2px}.tgoal.won .gt b{font-family:var(--font-display);font-size:16px}.tgoal.won .gt span{font-size:12px;opacity:.9}
+.tgoal .gb{display:flex;gap:6px}
+.tbtn{border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:900 14px var(--font-body);padding:9px 12px;cursor:pointer;white-space:nowrap}
+.tbtn.go{background:#fff;color:#22806F}
+.tbtn.hint{font-size:18px;padding:6px 9px}
+.tgoal.needhint .tbtn.hint{animation:hintPulse 1s ease-in-out infinite;background:#F5B12E}
+@keyframes hintPulse{50%{transform:scale(1.15)}}
+.tout{flex:1 1 auto;min-height:60px;overflow-y:auto;overscroll-behavior:contain;padding:8px 12px;font:500 14px/1.45 ui-monospace,"SF Mono",Menlo,"Roboto Mono",monospace;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+.tout .ln{margin:1px 0}
+.tout .cmd{margin-top:6px}
+.pu{color:#7CE38B;font-weight:700}.pp{color:#7AB8FF;font-weight:700}
+.tout .dr{color:#7AB8FF;font-weight:700}.tout .hd{color:#F5B12E}.tout .kc{color:#7CE38B}
+.tout .er{color:#FF8A86}.tout .tr{color:#9A95B5}.tout .fl{color:#FFF3D6}.tout .mn{color:#CFCBE6}
+.tout .av{color:#FFC98A;font-family:var(--font-body);font-weight:800}
+.tout .hn{color:#F5B12E;font-weight:700}
+.tout .lv{color:#B9A8FF;font-weight:700}
+.tin{display:flex;align-items:center;gap:6px;margin:0 8px;padding:8px 10px;border-radius:14px;background:#120F1E;flex:0 0 auto;font:500 14px ui-monospace,"SF Mono",Menlo,monospace;min-width:0}
+.tps{flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.tin input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:500 16px ui-monospace,"SF Mono",Menlo,monospace;caret-color:#7CE38B;padding:2px 0;user-select:text;-webkit-user-select:text}
+.tchips{display:flex;gap:6px;overflow-x:auto;padding:8px 8px calc(8px + env(safe-area-inset-bottom));flex:0 0 auto;scrollbar-width:none}
+.term.kb .tchips{padding-bottom:8px}
+.tchips::-webkit-scrollbar{display:none}
+.ck{flex:0 0 auto;border:0;border-radius:10px;background:#2C2742;color:#E8E6F3;font:600 14px ui-monospace,Menlo,monospace;padding:8px 11px;cursor:pointer}
+.ck.key{background:#7765EE;color:#fff;font-family:var(--font-body);font-weight:900}
+.ck.sym{background:#231F36}
+.tsheet{position:absolute;inset:0;background:rgba(10,8,20,.6);display:flex;align-items:flex-end;justify-content:center;z-index:2}
+.tsheet[hidden]{display:none}
+.tsheet-card{width:100%;max-height:80%;overflow-y:auto;background:#2C2742;border-radius:22px 22px 0 0;padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+.tsh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.tsh b{font-family:var(--font-display);font-size:17px}
+.tlevels{display:grid;gap:6px}
+.tl{display:grid;grid-template-columns:34px 1fr;grid-template-rows:auto auto;column-gap:10px;text-align:left;border:0;border-radius:14px;background:#1B1828;color:#fff;padding:9px 12px;cursor:pointer}
+.tl span{grid-row:span 2;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#7765EE;font:900 14px var(--font-body)}
+.tl.done span{background:#22B59B}.tl:disabled{opacity:.45;cursor:default}.tl:disabled span{background:#3A3452}
+.tl b{font-family:var(--font-display);font-weight:800;font-size:14px}.tl small{color:#9A95B5;font-weight:800;font-size:12px}
+.soon{color:#9A95B5;font-weight:800;font-size:12px;text-align:center;margin:10px 0 2px}
 @media (max-height:720px){.news-hero{height:92px}.news-hero img{height:100px}.news-hero .tag{display:none}.news-hero h2{bottom:12px;font-size:22px}.news-sub{display:none}.news-list{margin-top:10px;gap:6px}.news-list li{padding:7px 10px;gap:10px}.news-list .ic{flex-basis:36px;height:36px;font-size:20px;border-radius:11px}.news-list b{font-size:14px}.news-list span.t{font-size:12px}.news .btn{padding:13px 20px;font-size:18px}}
 @keyframes newsIn{from{transform:translateY(40px) scale(.92);opacity:0}to{transform:none;opacity:1}}
 @keyframes newsHop{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-12px) rotate(3deg)}}
@@ -237,10 +285,11 @@ button{font:inherit;color:inherit}
   <div id="news" class="overlay news" hidden>
     <div class="news-card" role="dialog" aria-labelledby="newsTitle">
       <div class="news-hero"><span class="tag">ДЛЯ ПОЛІ</span><h2 id="newsTitle">Поля, полагодили!</h2><img src="img/ava/jump.webp" alt="" draggable="false"></div>
-      <p class="news-sub">Дякуємо, що сказала! Ось що нового</p>
+      <p class="news-sub">Дякуємо, що сказала! Ось що ще нового</p>
       <ul class="news-list">
         <li style="--i:0"><span class="ic" style="--c:#FFF1D6">🍪</span><div><b>Ласощі для Ави працюють</b><span class="t">Смаколики знову котяться й не стоять стовпчиком. Однакові злипаються, щойно торкнуться</span></div></li>
-        <li style="--i:1"><span class="ic" style="--c:#FFE1E8">✨</span><div><b>Нова кнопка «Хочу, щоб…»</b><span class="t">Вона в меню. Напиши, що хочеш у грі: нову гру, рівень, персонажа, будь-що. Ми прочитаємо й зробимо!</span></div></li>
+        <li style="--i:1"><span class="ic" style="--c:#231F36">⌨️</span><div><b>Нова гра «Термінал Ави»</b><span class="t">Справжні команди Linux: допоможи Аві знайти кісточку через cd, ls і cat. Шукай в Ігротеці</span></div></li>
+        <li style="--i:2"><span class="ic" style="--c:#FFE1E8">✨</span><div><b>Нова кнопка «Хочу, щоб…»</b><span class="t">Вона в меню. Напиши, що хочеш у грі: нову гру, рівень, персонажа, будь-що. Ми прочитаємо й зробимо!</span></div></li>
       </ul>
       <button id="newsGo" class="btn" type="button">Погнали!</button>
       <button id="newsWish" class="link news-link" type="button">Написати бажання зараз</button>
@@ -264,6 +313,16 @@ button{font:inherit;color:inherit}
       <div id="wishPast" class="wish-past" hidden><p class="wish-h">Твої бажання</p><ul id="wishList"></ul></div>
       <button id="wishClose" class="link news-link" type="button">Закрити</button>
     </div>
+  </div>
+
+  <div id="term" class="term" hidden>
+    <div class="tbar"><button id="termBack" class="tback" type="button" aria-label="Назад">←</button><b>Термінал Ави</b><button id="termLvl" class="tlvl" type="button">Рівень</button></div>
+    <canvas id="termWorld" class="tworld" aria-hidden="true"></canvas>
+    <div id="termGoal" class="tgoal"></div>
+    <div id="termOut" class="tout" aria-live="polite"></div>
+    <form id="termForm" class="tin" autocomplete="off"><span id="termPs" class="tps"></span><input id="termIn" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" aria-label="Команда"></form>
+    <div id="termChips" class="tchips"></div>
+    <div id="termSheet" class="tsheet" hidden><div class="tsheet-card"><div class="tsh"><b>Рівні</b><button id="termSheetClose" class="tback" type="button" aria-label="Закрити">✕</button></div><div id="termLevels" class="tlevels"></div></div></div>
   </div>
 
   <div id="map" class="overlay screen" hidden>
@@ -327,31 +386,32 @@ button{font:inherit;color:inherit}
   </div>
 </div>
 
-<script>const BUILD = '20261201130000';</script>
-<script src="js/core.js?v=20261201130000"></script>
-<script src="js/ava.js?v=20261201130000"></script>
-<script src="js/games/spike.js?v=20261201130000"></script>
-<script src="js/games/stack.js?v=20261201130000"></script>
-<script src="js/games/knife.js?v=20261201130000"></script>
-<script src="js/games/zigzag.js?v=20261201130000"></script>
-<script src="js/games/colorswitch.js?v=20261201130000"></script>
-<script src="js/games/flappy.js?v=20261201130000"></script>
-<script src="js/games/timber.js?v=20261201130000"></script>
-<script src="js/games/foodhunt.js?v=20261201130000"></script>
-<script src="js/games/avawalk.js?v=20261201130000"></script>
-<script src="js/games/avasniff.js?v=20261201130000"></script>
-<script src="js/games/avamerge.js?v=20261201130000"></script>
-<script src="js/games/bolts.js?v=20261201130000"></script>
-<script src="js/games/piano.js?v=20261201130000"></script>
-<script src="js/games/bakery.js?v=20261201130000"></script>
-<script src="js/games/paint.js?v=20261201130000"></script>
-<script src="js/minis/popit.js?v=20261201130000"></script>
-<script src="js/minis/pin.js?v=20261201130000"></script>
-<script src="js/minis/memory.js?v=20261201130000"></script>
-<script src="js/minis/mole.js?v=20261201130000"></script>
-<script src="js/minis/sudoku4.js?v=20261201130000"></script>
-<script src="js/minis/watersort.js?v=20261201130000"></script>
-<script src="js/minis/ppo.js?v=20261201130000"></script>
-<script src="js/levels.js?v=20261201130000"></script>
+<script>const BUILD = '20261201150000';</script>
+<script src="js/core.js?v=20261201150000"></script>
+<script src="js/ava.js?v=20261201150000"></script>
+<script src="js/games/spike.js?v=20261201150000"></script>
+<script src="js/games/stack.js?v=20261201150000"></script>
+<script src="js/games/knife.js?v=20261201150000"></script>
+<script src="js/games/zigzag.js?v=20261201150000"></script>
+<script src="js/games/colorswitch.js?v=20261201150000"></script>
+<script src="js/games/flappy.js?v=20261201150000"></script>
+<script src="js/games/timber.js?v=20261201150000"></script>
+<script src="js/games/foodhunt.js?v=20261201150000"></script>
+<script src="js/games/avawalk.js?v=20261201150000"></script>
+<script src="js/games/avasniff.js?v=20261201150000"></script>
+<script src="js/games/avamerge.js?v=20261201150000"></script>
+<script src="js/games/bolts.js?v=20261201150000"></script>
+<script src="js/games/piano.js?v=20261201150000"></script>
+<script src="js/games/bakery.js?v=20261201150000"></script>
+<script src="js/games/paint.js?v=20261201150000"></script>
+<script src="js/minis/popit.js?v=20261201150000"></script>
+<script src="js/minis/pin.js?v=20261201150000"></script>
+<script src="js/minis/memory.js?v=20261201150000"></script>
+<script src="js/minis/mole.js?v=20261201150000"></script>
+<script src="js/minis/sudoku4.js?v=20261201150000"></script>
+<script src="js/minis/watersort.js?v=20261201150000"></script>
+<script src="js/minis/ppo.js?v=20261201150000"></script>
+<script src="js/levels.js?v=20261201150000"></script>
+<script src="js/term.js?v=20261201150000"></script>
 </body>
 </html>

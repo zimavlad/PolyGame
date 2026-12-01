@@ -252,6 +252,7 @@ function openLibrary() {
     const t = tile(d.accent || '#7765EE', d.title[0], d.title, `${d.family || 'Аркада'} · рівень ${PG.arcade.level(d.id)}`, () => { seen[d.id] = 1; store.set('polygame.played', seen); playSolo(d.id); }, d.thumb || iconFor(d), isNew && !seen[d.id]);
     (isNew ? N : A).appendChild(t);
   }
+  if (PG.term) N.prepend(tile('#231F36', '>', 'Термінал Ави', `Вчимося Linux · ${PG.term.done()}/${PG.term.total}`, () => { seen.term = 1; store.set('polygame.played', seen); PG.sfx.pick(); PG.term.open(); }, PG.term.icon(), !seen.term));
   for (const d of PG.ads.list()) {
     M.appendChild(tile('#F5B12E', d.title[0], d.title, d.hook || '', () => playMini(d.id)));
   }
@@ -277,7 +278,7 @@ function refreshMenu() {
   const p = prog();
   $('pathInfo').textContent = `Рівень ${p.unlocked} · ★ ${totalStars(p)}`;
   $('endlessInfo').textContent = PG.best ? `Рекорд ${PG.best}` : 'Аркада після кожних кількох ліній';
-  $('libInfo').textContent = `${PG.arcade.size() + PG.ads.size()} ігор · нові ігри з Авою`;
+  $('libInfo').textContent = `${PG.arcade.size() + PG.ads.size() + (PG.term ? 1 : 0)} ігор · нові ігри з Авою`;
   const m = String(PG.BUILD).match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
   if (m) {
     const d = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])), two = n => String(n).padStart(2, '0');
