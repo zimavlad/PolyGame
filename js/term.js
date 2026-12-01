@@ -454,10 +454,16 @@ function candidates() {
   const { word, first } = words();
   if (first) return CMDS.slice(0, 11).filter(c => c.startsWith(word)).map(c => ({ label: c, full: c + ' ' }));
   if (word.startsWith('-')) return [];
+  // what fits after the command: Ava's actions, a manual page, folders for cd, files and folders for ls and cat
+  const tk = inp.value.trim().split(/\s+/), cmd = tk[0], argN = inp.value.slice(0, inp.value.length - word.length).trim().split(/\s+/).length;
+  const words_ = list => list.filter(x => x.startsWith(word)).map(x => ({ label: x, full: x + ' ' }));
+  if (cmd === 'ava') return argN === 1 ? words_(['sit', 'jump', 'sleep', 'bark', 'run', 'fetch']) : tk[1] === 'fetch' && argN === 2 ? words_(Object.keys(ITEMS)) : [];
+  if (cmd === 'man') return argN === 1 ? words_(Object.keys(MAN)) : [];
+  if (!['cd', 'ls', 'cat'].includes(cmd)) return [];
   const slash = word.lastIndexOf('/'), dirPart = word.slice(0, slash + 1), part = word.slice(slash + 1);
   const n = node(resolve(dirPart || '.'));
   if (!n || !n.dir) return [];
-  return Object.keys(n.children).filter(k => k.startsWith(part) && (part.startsWith('.') || !k.startsWith('.'))).sort()
+  return Object.keys(n.children).filter(k => k.startsWith(part) && (part.startsWith('.') || !k.startsWith('.')) && (cmd !== 'cd' || n.children[k].dir)).sort()
     .map(k => ({ label: k + (n.children[k].dir ? '/' : ''), full: dirPart + k + (n.children[k].dir ? '/' : ' ') }));
 }
 function complete(full) { const { head } = words(); inp.value = head + full; S.usedTab = true; inp.focus(); renderChips(); }
@@ -535,7 +541,7 @@ function draw() {
   const roomOn = S.lv && S.lv.room !== false;
   // Ava: runs in after cd, poses for ava commands
   if (t > S.poseUntil) S.pose = 'idle';
-  const feet = H * 0.9, sz = Math.min(W * (roomOn ? 0.2 : 0.28), (feet - (roomOn ? 46 : 10)) / 1.6); // Ava stands about 1.6 sizes tall, under the room label
+  const low = H < 110, feet = H * 0.92, sz = Math.min(W * (roomOn ? 0.2 : 0.28), (feet - (roomOn ? (low ? 20 : 46) : 6)) / 1.6); // low: the keyboard is up // Ava stands about 1.6 sizes tall, under the room label
   let ax = roomOn ? W * 0.14 : W * 0.34;
   const rk = Math.min(1, (t - S.runIn) / 0.6);
   if (rk < 1 && roomOn) ax = -sz * 0.6 + (ax + sz * 0.6) * PG.easeOutCubic(rk);
@@ -553,10 +559,13 @@ function draw() {
   if (roomOn) {
     // room label
     c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-    c.font = `800 15px ${PG.FD}`; c.fillStyle = 'rgba(60,40,30,0.85)'; c.fillText(ROOMS[name] || name, 12, 22);
-    c.font = `700 11px ui-monospace, Menlo, monospace`; c.fillStyle = 'rgba(60,40,30,0.6)'; c.fillText(show(S.cwd), 12, 37);
+    if (low) { c.font = `800 12px ${PG.FD}`; c.fillStyle = 'rgba(60,40,30,0.85)'; c.fillText(`${ROOMS[name] || name}  ${show(S.cwd)}`, 10, 15); }
+    else {
+      c.font = `800 15px ${PG.FD}`; c.fillStyle = 'rgba(60,40,30,0.85)'; c.fillText(ROOMS[name] || name, 12, 22);
+      c.font = `700 11px ui-monospace, Menlo, monospace`; c.fillStyle = 'rgba(60,40,30,0.6)'; c.fillText(show(S.cwd), 12, 37);
+    }
     // things in the room: only after Ava looked around (ls)
-    const n = node(S.cwd), x0 = W * 0.3, x1 = W - 8, top = 46, bottom = H - 6;
+    const n = node(S.cwd), x0 = W * (low ? 0.24 : 0.3), x1 = W - 8, top = low ? 20 : 46, bottom = H - 4;
     if (n && n.dir) {
       const all = S.seenAll.has(S.cwd), names = Object.keys(n.children).filter(k => all || !k.startsWith('.')).sort((a, b) => (n.children[b].dir - n.children[a].dir) || a.localeCompare(b));
       const fade = Math.min(1, (t - S.runIn) / 0.4);
@@ -590,14 +599,25 @@ function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w
 function fit(c, s, x, y, w) { let t = s; while (t.length > 3 && c.measureText(t).width > w) t = t.slice(0, -2); c.fillText(t === s ? s : t + '…', x, y); }
 
 /* ================= the screen above the phone keyboard ================= */
+// iPhone does not always tell the page that its keyboard is up (the visual viewport keeps its full height), so while the
+// command line has focus the screen assumes the keyboard covers the bottom half and packs everything into the top half.
+// When the phone does report it (Android, most iPhones), the reported height wins.
+let fullH = 0;
 function fitViewport() {
-  const vv = window.visualViewport, h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
+  const vv = window.visualViewport;
+  fullH = Math.max(fullH, window.innerHeight);
+  let h = vv ? vv.height : window.innerHeight, top = vv ? vv.offsetTop : 0;
+  const focused = document.activeElement === inp, reported = h < fullH * 0.85;
+  if (focused && !reported) { h = Math.round(fullH * 0.5); top = 0; }
   el.style.setProperty('--vvh', h + 'px'); el.style.setProperty('--vvt', top + 'px');
-  el.classList.toggle('kb', h < window.innerHeight * 0.78);
+  el.classList.toggle('kb', focused || reported);
   out.scrollTop = out.scrollHeight;
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', () => { if (!el.hidden) fitViewport(); }); visualViewport.addEventListener('scroll', () => { if (!el.hidden) fitViewport(); }); }
 window.addEventListener('resize', () => { if (!el.hidden) fitViewport(); });
+window.addEventListener('orientationchange', () => { fullH = 0; setTimeout(() => { if (!el.hidden) fitViewport(); }, 400); });
+inp.addEventListener('focus', () => { fitViewport(); window.scrollTo(0, 0); setTimeout(fitViewport, 350); setTimeout(fitViewport, 800); });
+inp.addEventListener('blur', () => setTimeout(() => { if (!el.hidden) fitViewport(); }, 120));
 
 function open() {
   el.hidden = false; fitViewport();
