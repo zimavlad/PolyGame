@@ -328,7 +328,7 @@ $('updGo').addEventListener('click', () => {
   requestAnimationFrame(() => { const n = $('libNew'); if (n) n.scrollIntoView({ block: 'start' }); });
 });
 // short news after a smaller update: shown on the next NEWS_SHOWS launches, then never again
-const NEWS_KEY = 'treats-fix-wish', NEWS_SHOWS = 3;
+const NEWS_KEY = 'treats-wish-term', NEWS_SHOWS = 4;
 function maybeShowNews(force) {
   const el = $('news'); if (!el) return false;
   const n = Number(store.get('polygame.news.' + NEWS_KEY, 0)) || 0;
@@ -339,6 +339,7 @@ function maybeShowNews(force) {
 }
 $('newsGo').addEventListener('click', () => { $('news').hidden = true; PG.sfx.pick(); PG.buzz(PG.HAP.light); });
 $('newsWish').addEventListener('click', () => { $('news').hidden = true; openWish('news'); });
+$('newsTerm').addEventListener('click', () => { $('news').hidden = true; PG.sfx.pick(); if (PG.term) PG.term.open(); });
 
 /* ================= "Хочу, щоб…": Polina's wishes ================= */
 // A free-text wish goes to our play-log collector as a 'wish' event (server/analyze.mjs lists them under "Wishes").
@@ -382,7 +383,6 @@ function sendWish() {
   const t = Date.now();
   store.set('polygame.wishes', wishes().concat([{ t, text }]).slice(-50));
   store.set('polygame.wishDraft', '');
-  store.set('polygame.news.' + NEWS_KEY, NEWS_SHOWS); // she found the button, the news sheet has done its job
   PG.log('wish', { text, at: t });
   if (PG.LOG && PG.LOG.flush) PG.LOG.flush().then(renderWishes, renderWishes);
   $('wishText').blur();
