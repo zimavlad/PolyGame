@@ -386,14 +386,36 @@ function sendWish() {
   PG.log('wish', { text, at: t });
   if (PG.LOG && PG.LOG.flush) PG.LOG.flush().then(renderWishes, renderWishes);
   $('wishText').blur();
-  $('wishForm').hidden = true; $('wishDone').hidden = false; renderWishes();
+  $('wishForm').hidden = true; $('wishDone').hidden = false; renderWishes(); wishKb();
   PG.sfx.win(); PG.buzz(PG.HAP.success);
 }
+// iPhone does not always tell the page that its keyboard is up, so the form would sit under it with the send button
+// out of sight. While the text field has focus the form moves to the top and leaves room for the keyboard: the height
+// the phone reports when it does, else the usual keyboard height for that screen size.
+let wishFullH = 0;
+function keyboardHeight() {
+  const vv = window.visualViewport;
+  wishFullH = Math.max(wishFullH, window.innerHeight);
+  if (vv && vv.height < wishFullH * 0.85) return Math.max(0, Math.round(wishFullH - vv.height - vv.offsetTop));
+  if (!window.matchMedia || !matchMedia('(pointer: coarse)').matches) return 0; // a real keyboard covers nothing
+  const sh = Math.max(screen.height || 0, wishFullH);
+  return (sh >= 900 ? 395 : sh >= 780 ? 372 : 262) + 6;
+}
+PG.keyboardHeight = keyboardHeight;
+function wishKb() {
+  const el = $('wish'), on = document.activeElement === $('wishText') && !el.hidden, h = on ? keyboardHeight() : 0;
+  el.classList.toggle('kb', h > 0); el.style.setProperty('--kbh', h + 'px');
+  if (h > 0) window.scrollTo(0, 0);
+}
+$('wishText').addEventListener('focus', () => { wishKb(); setTimeout(wishKb, 350); setTimeout(wishKb, 800); });
+$('wishText').addEventListener('blur', () => setTimeout(wishKb, 200)); // after the tap that took the focus has landed
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (!$('wish').hidden) wishKb(); });
+$('wishSend').addEventListener('pointerdown', ev => ev.preventDefault()); // keep the keyboard up, so the button does not jump away from the finger
 $('btnWish').addEventListener('click', () => { PG.sfx.pick(); openWish('menu'); });
 $('wishText').addEventListener('input', wishInput);
 $('wishSend').addEventListener('click', sendWish);
 $('wishMore').addEventListener('click', () => { $('wishForm').hidden = false; $('wishDone').hidden = true; wishInput(); $('wishText').focus(); });
-$('wishClose').addEventListener('click', () => { $('wish').hidden = true; PG.sfx.back(); });
+$('wishClose').addEventListener('click', () => { $('wishText').blur(); $('wish').hidden = true; wishKb(); PG.sfx.back(); });
 // Ava in the menu: sits and wags (her idle cycle); a tap makes her hop with joy and bark
 let menuHopAt = -9;
 (function menuAva() {
