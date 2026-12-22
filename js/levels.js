@@ -147,7 +147,7 @@ function showLevelEnd(n, won, stars, info) {
   $('leStars').hidden = !won;
   $('leTitle').textContent = won ? (stars === 3 ? 'Ідеально!' : 'Пройдено!') : info.reason === 'moves' ? 'Ходи скінчились' : info.reason === 'stuck' ? 'Фігури не влазять' : 'Майже вийшло';
   if (won) $('leInfo').textContent = info.arcade ? (info.bones ? `Кісточки: +${info.bones} 🦴` : 'Аркадний рівень пройдено') : `Очки: ${G.score}${info.bonus ? ` · за ходи, що лишились: +${info.bonus}` : ''}`;
-  else if (info.arcade) $('leInfo').textContent = info.goal ? `Зроблено ${Math.min(info.progress || 0, info.goal.count)} з ${info.goal.count} ${info.goal.unit}` : 'Спробуй ще раз!';
+  else if (info.arcade) $('leInfo').textContent = info.goal ? (info.goal.count === 1 ? `Ціль: 1 ${info.goal.unit}` : `Зроблено ${Math.min(info.progress || 0, info.goal.count)} з ${info.goal.count} ${info.goal.of || info.goal.unit}`) : 'Спробуй ще раз!';
   else $('leInfo').textContent = 'Зроблено: ' + lv.goals.map(g => goalText(g, g.t === 'score' ? G.score : g.have)).join(' · ');
   $('leNext').hidden = !won;
   $('leRevive').hidden = won || info.arcade || !lv || lv.revived || !PG.ads.size();
@@ -161,7 +161,6 @@ function showLevelEnd(n, won, stars, info) {
   G.state = 'lvlend';
 }
 $('leNext').addEventListener('click', () => {
-  if (PG.updateReady && PG.applyUpdate()) return;
   PG.sfx.pick(); startLevel(ended() + 1);
 });
 const ended = () => Number($('lvlend').dataset.n) || 1;
@@ -204,13 +203,12 @@ function startEndless() {
   PG.log('game_start', { g: G.gameNo, from: 'menu' });
 }
 function continueEndless() { showOverlay(null); if (!PG.resumeRun()) startEndless(); }
-$('again').addEventListener('click', () => { if (PG.updateReady && PG.applyUpdate()) return; startEndless(); });
+$('again').addEventListener('click', () => startEndless());
 $('overMenu').addEventListener('click', () => goMenu());
 
 /* ================= map ================= */
 const KIND_COLORS = { puzzle: 'var(--coral)', sudoku: 'var(--teal)', arcade: 'var(--violet)' };
 function openMap() {
-  if (PG.updateReady && PG.applyUpdate()) return;
   const p = prog(), list = $('mapList');
   const total = Math.max(p.unlocked + 9, 24);
   list.innerHTML = '';
@@ -268,7 +266,6 @@ function tile(icoColor, icoText, title, sub, onClick, img, isNew) {
   return b;
 }
 function openLibrary() {
-  if (PG.updateReady && PG.applyUpdate()) return;
   const A = $('libArcade'), M = $('libMinis'), N = $('libNew');
   A.innerHTML = ''; M.innerHTML = ''; N.innerHTML = '';
   const seen = store.get('polygame.played', {}) || {};
@@ -417,7 +414,7 @@ function openWish(from) {
   $('wishForm').hidden = false; $('wishDone').hidden = true;
   $('wishText').value = store.get('polygame.wishDraft', '') || '';
   wishInput(); renderWishes();
-  store.set('polygame.repliesSeen', replies.map(r => r.t)); markReplies();
+  if (replies.length) store.set('polygame.repliesSeen', replies.map(r => r.t)); markReplies();
   $('wish').hidden = false; PG.sfx.pop(); PG.buzz(PG.HAP.light);
   PG.log('wish_open', { from });
   setTimeout(() => $('wishText').focus(), 350);

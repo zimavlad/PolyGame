@@ -7,13 +7,14 @@
   const ACCENT = '#E8743B';
   const ITEMS = ['biscuit', 'cookie', 'sausage', 'ball', 'chicken', 'frisbee', 'bone', 'bear', 'bed'];
   const NAMES = ['печиво-кісточка', 'печиво', 'сосиска', "м'ячик", 'курочка-пищалка', 'фризбі', 'велика кістка', 'ведмедик', 'лежанка'];
-  const RAD = ITEMS.map((_, k) => 0.058 * Math.pow(1.235, k)); // in basket widths
+  const RAD = ITEMS.map((_, k) => 0.058 * Math.pow(1.235, k)); // in units: one unit is the level's basket without the boost
+  const WIDE = 0.95; // the basket with the paid boost, as a share of the screen: the treats stay the same size, so more of them fit
   // each level goes further up the ladder: a few balls, squeaky chickens ... Ava's bed, and then Ava asleep in it.
   // k is the treat to make, n how many of them; early treats come quickly, so the first levels ask for several
   const SLEEP = ITEMS.length;
   const GOALS = [
-    { k: 3, n: 4, unit: "м'ячики" }, { k: 4, n: 3, unit: 'курочки-пищалки' }, { k: 5, n: 3, unit: 'фризбі' },
-    { k: 6, n: 2, unit: 'великі кістки' }, { k: 8, n: 1, unit: 'лежанка' }, { k: SLEEP, n: 1, unit: 'сонна Ава' }
+    { k: 3, n: 4, unit: "м'ячики", of: "м'ячиків" }, { k: 4, n: 3, unit: 'курочки-пищалки', of: 'курочок-пищалок' }, { k: 5, n: 3, unit: 'фризбі' },
+    { k: 6, n: 2, unit: 'великі кістки', of: 'великих кісток' }, { k: 8, n: 1, unit: 'лежанка' }, { k: SLEEP, n: 1, unit: 'сонна Ава' }
   ];
   const goalOf = lv => GOALS[Math.min(lv, GOALS.length) - 1];
   const NAP = 2.2; // seconds of sleep on screen before the round ends
@@ -26,14 +27,15 @@
     thumb: 'img/treats/chicken.webp',
     howto: ['Веди пальцем і відпусти: смаколик упаде', 'Два однакові злипаються в більший. Збери те, що вгорі'],
     boosts: [{ id: 'wide', icon: '↔️', name: 'Ширший кошик', price: 3 }],
-    goal: lv => ({ count: goalOf(lv).n, unit: goalOf(lv).unit }),
+    goal: lv => ({ count: goalOf(lv).n, unit: goalOf(lv).unit, of: goalOf(lv).of }),
     twist: lv => goalOf(lv).k === SLEEP ? (lv === 10 ? 'Золоте печиво вже не одразу' : 'Лежанка + золоте печиво = сон') : lv === 1 ? 'Розминка: широкий кошик' : 'Нові смаколики · кошик вужчий',
     icon(ctx, x, y, r) { PG.drawSprite(ctx, 'img/treats/chicken.webp', x, y, r * 1.5); },
     create(level) {
       const L = level;
       const maxSpawn = L >= 3 ? 3 : L >= 2 ? 2 : 1;
-      const narrow = L >= 2 ? Math.min(0.16, 0.035 * (L - 1)) : 0;
-      const s = { t: 0, items: [], aim: 0.5, cur: randi(maxSpawn + 1), next: randi(maxSpawn + 1), cool: 0, danger: 0, pops: [], idc: 0, sleepAt: -9, cheerAt: -9, best: 0 };
+      const narrow = L >= 2 ? Math.min(0.16, 0.035 * (L - 1)) : 0, base = 0.9 - narrow;
+      const s = { t: 0, items: [], W: 1, aim: 0.5, // W: the basket's width in units, above 1 with the boost
+        cur: randi(maxSpawn + 1), next: randi(maxSpawn + 1), cool: 0, danger: 0, pops: [], idc: 0, sleepAt: -9, cheerAt: -9, best: 0 };
       const inst = { progress: 0, over: null, stats: { level: L, drops: 0, top: 0 } };
       const goal = goalOf(L), target = Math.min(goal.k, ITEMS.length - 1), sleepGoal = goal.k === SLEEP;
       const goldEvery = sleepGoal ? 10 : 11; // a golden biscuit in this many drops
@@ -42,10 +44,10 @@
       const avgMass = (() => { let m = 0; for (let k = 0; k <= (L >= 3 ? 3 : L >= 2 ? 2 : 1); k++) m += Math.pow(2, k); return m / ((L >= 3 ? 3 : L >= 2 ? 2 : 1) + 1); })();
       const parDrops = Math.ceil(goal.n * Math.pow(2, target) / avgMass * 1.15) + (sleepGoal ? goldGap + 2 : 0);
       inst._s = s;
-      let box = null; // basket in px, recomputed every frame
+      let box = null; // basket in px, recomputed every frame; u is one unit, places in the basket run from 0 to s.W
       const geo = A => {
-        const w = A.w * (0.9 - (s.wide ? 0 : narrow)), x = A.x + (A.w - w) / 2, top = A.y + A.h * 0.24, bottom = A.y + A.h - 34;
-        box = { x, w, top, bottom, h: (bottom - top) / w }; return box;
+        const u = A.w * base, w = u * s.W, x = A.x + (A.w - w) / 2, top = A.y + A.h * 0.24, bottom = A.y + A.h - 34;
+        box = { x, w, u, top, bottom, h: (bottom - top) / u }; return box;
       };
       const napping = () => sleepGoal && s.sleepAt > 0;
       const hasBed = () => s.items.some(it => it.k === ITEMS.length - 1);
@@ -53,7 +55,7 @@
       function drop() {
         if (s.cool > 0 || inst.over || napping()) return;
         const r = RAD[s.cur];
-        s.items.push({ id: ++s.idc, k: s.cur, x: clamp(s.aim + rand(-0.004, 0.004), r, 1 - r), y: -r - 0.02, vx: 0, vy: 0.3, rot: rand(-0.15, 0.15), vr: 0, born: s.t, gold: s.curGold });
+        s.items.push({ id: ++s.idc, k: s.cur, x: clamp(s.aim + rand(-0.004, 0.004), r, s.W - r), y: -r - 0.02, vx: 0, vy: 0.3, rot: rand(-0.15, 0.15), vr: 0, born: s.t, gold: s.curGold });
         s.cur = s.next; s.curGold = s.nextGold; s.nextGold = false; s.next = randi(maxSpawn + 1);
         // now and then a golden biscuit: whatever it touches goes one step up the ladder
         s.noGold = s.curGold ? 0 : (s.noGold || 0) + 1;
@@ -64,7 +66,7 @@
         a.dead = b.dead = true;
         const k = a.k + 1, x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
         s.merges = (s.merges || 0) + 1;
-        const px = box.x + x * box.w, py = box.top + y * box.w;
+        const px = box.x + x * box.u, py = box.top + y * box.u;
         if (k >= ITEMS.length) { // two beds, or a golden biscuit on one: Ava falls asleep in it
           s.sleepAt = s.t; s.sleepFrom = { x, y }; if (sleepGoal) stars();
           PG.reward({ score: 500, energy: 3, x: px, y: py }); PG.floatText(px, py - 40, 'Ава спить!', ACCENT, 24);
@@ -96,7 +98,7 @@
           it.vx *= Math.pow(0.6, dt);
           const r = RAD[it.k];
           if (it.x < r) { it.x = r; it.vx = Math.abs(it.vx) * 0.2; }
-          if (it.x > 1 - r) { it.x = 1 - r; it.vx = -Math.abs(it.vx) * 0.2; }
+          if (it.x > s.W - r) { it.x = s.W - r; it.vx = -Math.abs(it.vx) * 0.2; }
           if (it.y > H - r) { it.y = H - r; if (it.vy > 0.6) PG.buzz(PG.HAP.tick); it.vy = -Math.abs(it.vy) * 0.15; it.vx *= Math.pow(0.08, dt); }
           // treats roll: they turn only while they move sideways and stop turning when they stop
           if (Math.abs(it.vx) > 0.004) it.rot += it.vx / r * dt;
@@ -124,21 +126,23 @@
           s.items = s.items.filter(it => !it.dead);
         }
       }
-      inst.boost = id => { if (id === 'wide') s.wide = true; };
+      inst.boost = id => { if (id === 'wide') { s.W = WIDE / base; s.aim = s.W / 2; } };
       Object.assign(inst, {
-        tap(x) { const A = PG.arena; geo(A); s.aim = clamp((x - box.x) / box.w, 0, 1); s.holding = true; },
-        move(x) { if (!box) return; s.aim = clamp((x - box.x) / box.w, 0, 1); },
-        up(x) { if (!box) return; s.aim = clamp((x - box.x) / box.w, 0, 1); if (s.holding) drop(); s.holding = false; },
+        tap(x) { const A = PG.arena; geo(A); s.aim = clamp((x - box.x) / box.u, 0, s.W); s.holding = true; },
+        move(x) { if (!box) return; s.aim = clamp((x - box.x) / box.u, 0, s.W); },
+        up(x) { if (!box) return; s.aim = clamp((x - box.x) / box.u, 0, s.W); if (s.holding) drop(); s.holding = false; },
         idle(dt) { s.t += dt; },
         update(dt, A) {
           s.t += dt; geo(A); s.cool -= dt;
+          if (inst.over) return; // lost: the heap stands still, so no late merge can look like a win
           const steps = 3; for (let i = 0; i < steps; i++) physics(dt / steps, A);
           // overflow: something resting above the line for a while
           const line = 0.1;
           const high = s.items.some(it => it.y - RAD[it.k] < line && s.t - it.born > 1.2 && Math.abs(it.vy) < 0.4);
           if (napping()) { s.danger = 0; if (s.t - s.sleepAt >= NAP) inst.progress = 1; return; } // the round waits for the sleeping scene
           s.danger = high ? s.danger + dt : Math.max(0, s.danger - dt * 2);
-          if (s.danger > 2.2 && !inst.over) { inst.over = { won: false, cause: 'overflow' }; PG.sfx.over(); PG.shake(6); }
+          const saving = sleepGoal && hasBed() && s.items.some(it => it.gold && s.t - it.born < 1); // a golden biscuit in the air may still save the round
+          if (s.danger > 2.2 && !saving) { inst.over = { won: false, cause: 'overflow' }; PG.sfx.over(); PG.shake(6); }
         },
         draw(ctx, A) {
           geo(A);
@@ -161,17 +165,17 @@
           const bedReady = sleepGoal && !napping() && hasBed();
           txt(bedReady ? 'золоте печиво — на лежанку!' : `кидків: ${inst.stats.drops}`, (lxL + lxR) / 2, ly0 + step * 0.5 + 12, bedReady ? 12 : 11, bedReady ? ACCENT : 'rgba(154,106,68,0.8)', { font: FB, weight: 900, max: lxR - lxL });
           // basket
-          const bx = box.x, bw = box.w, bt = box.top, bb = box.bottom;
+          const bx = box.x, bw = box.w, bu = box.u, bt = box.top, bb = box.bottom;
           ctx.fillStyle = 'rgba(160,100,50,0.12)'; PG.rrect(bx - 6, bt, bw + 12, bb - bt + 8, 18); ctx.fill();
           ctx.strokeStyle = '#B9814F'; ctx.lineWidth = 6; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(bx - 3, bt + 10); ctx.lineTo(bx - 3, bb + 3); ctx.lineTo(bx + bw + 3, bb + 3); ctx.lineTo(bx + bw + 3, bt + 10); ctx.stroke();
           // danger line
-          const ly = bt + 0.1 * bw;
+          const ly = bt + 0.1 * bu;
           ctx.setLineDash([8, 8]); ctx.strokeStyle = s.danger > 0 ? rgba('#E5484D', 0.5 + 0.5 * Math.sin(s.t * 14)) : 'rgba(185,129,79,0.45)'; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(bx, ly); ctx.lineTo(bx + bw, ly); ctx.stroke(); ctx.setLineDash([]);
           // items
           for (const it of s.items) {
-            const r = RAD[it.k] * bw, px = bx + it.x * bw, py = bt + it.y * bw;
+            const r = RAD[it.k] * bu, px = bx + it.x * bu, py = bt + it.y * bu;
             const pop = it.pop != null ? Math.min(1, (s.t - it.pop) / 0.25) : 1, sc = 0.6 + 0.4 * PG.easeOutBack(pop);
             // a golden biscuit glows, and so does the bed that waits for the one in hand
             if (it.gold || (bedReady && s.curGold && it.k === target)) { ctx.fillStyle = rgba('#F5B12E', 0.35 + 0.2 * Math.sin(s.t * 8)); ctx.beginPath(); ctx.arc(px, py, r * 1.5, 0, Math.PI * 2); ctx.fill(); }
@@ -189,15 +193,15 @@
           if (s.say && s.t - s.say.t < 0.9) { const a = 1 - (s.t - s.say.t) / 0.9; ctx.fillStyle = `rgba(255,255,255,${0.95 * a})`; PG.rrect(A.x + 92, A.y + 74, 70, 26, 13); ctx.fill(); txt(s.say.text, A.x + 127, A.y + 87, 13, rgba('#9A5A2E', a), { font: FB, weight: 900 }); }
           // aim: the treat in hand and a guide line
           if (!inst.over && !napping()) {
-            const r = RAD[s.cur] * bw, px = bx + clamp(s.aim, RAD[s.cur], 1 - RAD[s.cur]) * bw, py = bt - r - 6;
+            const r = RAD[s.cur] * bu, px = bx + clamp(s.aim, RAD[s.cur], s.W - RAD[s.cur]) * bu, py = bt - r - 6;
             ctx.strokeStyle = 'rgba(185,129,79,0.35)'; ctx.lineWidth = 2; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(px, py + r); ctx.lineTo(px, bb); ctx.stroke(); ctx.setLineDash([]);
             if (s.curGold) { ctx.fillStyle = rgba('#F5B12E', 0.35 + 0.2 * Math.sin(s.t * 8)); ctx.beginPath(); ctx.arc(px, py, r * 1.5, 0, Math.PI * 2); ctx.fill(); }
             PG.drawSprite(ctx, 'img/treats/' + ITEMS[s.cur] + '.webp', px, py, r * 2.25, { alpha: s.cool > 0 ? 0.5 : 1 });
           }
           // the goal of the high levels: the light goes down, the bed grows and Ava sleeps in it
           if (napping()) {
-            const u = s.t - s.sleepAt, e = PG.easeOutCubic(clamp(u / 0.6, 0, 1)), size = bw * (0.7 + 0.25 * e);
-            const x = PG.lerp(bx + s.sleepFrom.x * bw, A.x + A.w / 2, e), y = PG.lerp(bt + s.sleepFrom.y * bw, A.y + A.h * 0.56, e);
+            const u = s.t - s.sleepAt, e = PG.easeOutCubic(clamp(u / 0.6, 0, 1)), size = bu * (0.7 + 0.25 * e);
+            const x = PG.lerp(bx + s.sleepFrom.x * bu, A.x + A.w / 2, e), y = PG.lerp(bt + s.sleepFrom.y * bu, A.y + A.h * 0.56, e);
             ctx.fillStyle = `rgba(58,44,96,${0.5 * e})`; ctx.fillRect(A.x, A.y, A.w, A.h);
             PG.drawSprite(ctx, 'img/treats/bed.webp', x, y, size);
             PG.ava.draw(ctx, x, y + size * 0.2, size * 0.5, { pose: 'sleep', t: s.t, shadow: false });

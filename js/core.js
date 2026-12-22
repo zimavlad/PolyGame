@@ -990,6 +990,7 @@ function arcadeUpdate(dt) {
 }
 // The furthest she has got at the level she is stuck on, remembered per game.
 function bestTry() {
+  if (AR.from === 'level') return 0; // the path has its own levels
   const k = 'polygame.try.' + AR.def.id, was = store.get(k, null), got = Math.min(AR.inst.progress, AR.goal.count);
   const n = was && was.level === AR.level ? Math.max(Number(was.n) || 0, got) : got;
   store.set(k, { level: AR.level, n });
@@ -1870,12 +1871,12 @@ async function checkUpdate() {
     const m = (await res.text()).match(/const BUILD = '(\d+)'/);
     if (!m || m[1] <= BUILD) return;
     updateReady = true; latestBuild = m[1];
-    // never under her hands: result cards, the terminal, the news and a wish wait for the next trip to a menu
-    const sheet = ['term', 'news', 'wish', 'update'].some(id => $(id) && !$(id).hidden);
-    if (['menu', 'map', 'library'].includes(G.state)) { if (!sheet) applyUpdate(); }
-    else if (G.state === 'puzzle' || G.state === 'arcade') toast('Вийшла нова версія. Оновиться, коли вийдеш у меню', 4);
+    if (G.state === 'puzzle' || G.state === 'arcade') toast('Вийшла нова версія. Оновиться, коли вийдеш у меню', 4);
   } catch (e) {}
 }
+// never under her hands and never instead of what she tapped: the new version loads only while the bare menu is on screen
+const onBareMenu = () => G.state === 'menu' && !['term', 'news', 'wish', 'update', 'shelf'].some(id => $(id) && !$(id).hidden);
+setInterval(() => { if (updateReady && onBareMenu()) applyUpdate(); }, 500);
 setTimeout(checkUpdate, 1500);
 setInterval(checkUpdate, 3 * 60 * 1000);
 

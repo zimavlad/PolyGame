@@ -4,7 +4,7 @@ import { open, snap, test, run } from './lib.mjs';
 const state = p => p.evaluate(() => { const { G, AR } = window.__poly; return { state: G.state, n: G.lvl && G.lvl.n, sub: AR.sub, id: AR.def && AR.def.id, level: AR.level, card: !document.getElementById('lvlend').hidden, lib: !document.getElementById('library').hidden }; });
 const path = p => p.evaluate(() => JSON.parse(localStorage.getItem('polygame.path')));
 // the round starts by the game's own clock, which runs slower than ours on a busy machine
-const begin = async p => { await p.waitForFunction(() => window.__poly.AR.sub === 'intro' && PG.now >= window.__poly.G.busyUntil); await p.keyboard.press('Enter'); await p.waitForFunction(() => window.__poly.AR.sub === 'play'); };
+const begin = async p => { await p.waitForFunction(() => window.__poly.AR.sub === 'intro' && PG.now >= window.__poly.G.busyUntil); await p.touchscreen.tap(200, 200); await p.waitForFunction(() => window.__poly.AR.sub === 'play'); };
 const shown = p => p.waitForFunction(() => window.__poly.AR.sub === 'result' && PG.now - window.__poly.AR.resultAt > 0.65);
 // start the round and end it at once, won or lost
 const finish = async (p, won, stars) => {
@@ -74,5 +74,18 @@ test('an answer to a wish shows up in the menu and under the wish', async () => 
   assert.match(await p.textContent('#wishList'), /Готово <b>!<\/b>/);
   await p.evaluate(() => document.activeElement.blur()); await p.waitForTimeout(400); // the keyboard goes away first
   await p.click('#wishClose'); assert.doesNotMatch(await p.textContent('#wishInfo'), /відповідь/i);
+});
+test('a read answer stays read after the wish form was opened offline', async () => {
+  const p = await open('', { 'polygame.wishes': [{ t: 1000, text: 'Хочу' }], 'polygame.repliesSeen': [1000] });
+  await p.route(u => u.pathname.endsWith('/wishes.json'), r => r.abort()); await p.reload(); await p.waitForTimeout(800); await p.click('#btnWish');
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('polygame.repliesSeen'))), [1000]);
+});
+test('a path round does not touch the best try of the library', async () => {
+  const p = await open('', { 'polygame.arc.stack': 15, 'polygame.try.stack': { level: 15, n: 20 } }); await p.evaluate(() => PG.levels.startLevel(8)); await finish(p, false); await card(p);
+  assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('polygame.try.stack'))), { level: 15, n: 20 });
+});
+test('the lost card counts treats in the right case', async () => {
+  const p = await open(); await p.evaluate(() => PG.levels.startLevel(36)); assert.equal((await state(p)).id, 'avamerge');
+  await finish(p, false); await card(p); assert.equal(await p.textContent('#leInfo'), "Зроблено 0 з 4 м'ячиків");
 });
 await run('path');

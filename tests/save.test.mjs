@@ -92,4 +92,16 @@ test('a self-update waits while the terminal, the news or a wish is open, and th
   assert.equal(await p.evaluate(() => window.__mark), 1, 'the page reloaded under the open terminal');
   await p.unrouteAll(); await reload(p); await p.click('#btnEndless'); await p.waitForTimeout(100); same(await snap(p), a, KEEP);
 });
+test('an update found under an open sheet is applied when the sheet closes, not on the next tap', async () => {
+  const p = await open(); await p.evaluate(() => { document.getElementById('news').hidden = false; window.__mark = 1; }); await releaseNewBuild(p);
+  await p.waitForFunction(() => PG.updateReady); assert.equal(await p.evaluate(() => window.__mark), 1);
+  await p.evaluate(() => document.getElementById('newsGo').click()); await p.waitForFunction(() => !window.__mark && window.PG && PG.now > 0);
+});
+test('an update waiting in the background does not swallow a tap on the map, the library or the next level', async () => {
+  const p = await open(); await p.evaluate(() => { PG.levels.startLevel(1); window.__mark = 1; }); await releaseNewBuild(p); await p.waitForFunction(() => PG.updateReady);
+  await p.evaluate(() => PG.hooks.levelWon()); await p.waitForFunction(() => !document.getElementById('lvlend').hidden); await p.click('#leNext'); await p.waitForTimeout(300);
+  assert.deepEqual(await p.evaluate(() => [window.__mark, window.__poly.G.lvl.n]), [1, 2]);
+  await p.evaluate(() => { PG.levels.openMap(); }); await p.waitForTimeout(1500); assert.equal(await p.evaluate(() => window.__mark), 1);
+  await p.evaluate(() => { PG.levels.goMenu(); }).catch(() => {}); await p.waitForFunction(() => !window.__mark && window.PG && PG.now > 0);
+});
 await run('save');

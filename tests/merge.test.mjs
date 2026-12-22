@@ -6,9 +6,9 @@ import { open, test, run } from './lib.mjs';
 const BOT = `window.bot = (() => {
   const RAD = k => 0.058 * Math.pow(1.235, k);
   const spot = s => {
-    const r = RAD(s.cur); let best = null;
+    const r = RAD(s.cur), W = s.W || 1; let best = null; // W: how wide the basket is, 1 without the boost
     for (let i = 0; i <= 40; i++) {
-      const v = r + (1 - 2 * r) * i / 40; let hit = null, y = 9;
+      const v = r + (W - 2 * r) * i / 40; let hit = null, y = 9;
       for (const it of s.items) { const R = RAD(it.k) + r, dx = v - it.x; if (Math.abs(dx) >= R) continue; const top = it.y - Math.sqrt(R * R - dx * dx); if (top < y) { y = top; hit = it; } }
       const fit = hit && (s.curGold ? 1 + hit.k : hit.k === s.cur ? 50 - Math.abs(v - hit.x) : 0);
       const score = fit ? 100 + fit : Math.min(y, 2) - (hit ? 0.02 * Math.abs(hit.k - s.cur) : 0);
@@ -16,15 +16,16 @@ const BOT = `window.bot = (() => {
     }
     return best[1];
   };
-  // the pointer x that aims at this fraction of the basket
+  // the pointer x that aims at this place in the basket
   const aimX = (inst, A, u) => { let lo = A.x, hi = A.x + A.w; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; inst.move(m); if (inst._s.aim < u) lo = m; else hi = m; } return hi; };
-  const simulate = (level, seed, gap = 1.8) => {
+  const simulate = (level, seed, wide = false, gap = 1.8) => {
     const keep = {}, random = Math.random, A = { x: 10, y: 150, w: 370, h: 500 }; let a = seed * 7919 + 1;
     for (const n of ['reward', 'buzz', 'burst', 'floatText', 'tone', 'confetti', 'shake', 'sfx']) { keep[n] = PG[n]; PG[n] = () => 0; }
     PG.sfx = new Proxy({}, { get: () => () => 0 });
     Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     try {
       const def = PG.arcade.get('avamerge'), goal = def.goal(level).count, inst = def.create(level, {}), s = inst._s; let t = 0, wait = 0.3;
+      if (wide) inst.boost('wide');
       inst.update(1 / 30, A);
       while (inst.progress < goal && !inst.over && t < 600) {
         wait -= 1 / 30;
@@ -37,7 +38,7 @@ const BOT = `window.bot = (() => {
   return { spot, aimX, simulate };
 })();`;
 const game = async level => { const p = await open(`arcade=avamerge&level=${level}`); p.setDefaultTimeout(20000); await p.evaluate(BOT); return p; };
-const rounds = (p, level, n) => p.evaluate(([l, n]) => Array.from({ length: n }, (_, i) => window.bot.simulate(l, i + 1)), [level, n]);
+const rounds = (p, level, n, wide = false) => p.evaluate(([l, n, w]) => Array.from({ length: n }, (_, i) => window.bot.simulate(l, i + 1, w)), [level, n, wide]);
 const mid = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 const start = async p => { await p.waitForTimeout(500); await p.touchscreen.tap(200, 200); await p.waitForFunction(() => window.__poly.AR.sub === 'play'); };
 // puts treats [kind, x, golden] on the floor of the basket
@@ -54,6 +55,28 @@ for (const level of [6, 7, 8, 9]) test(`level ${level}: a tidy player wins most 
   const r = await rounds(await game(level), level, 20), won = r.filter(x => x.won); // before: 45 drops, 14 of 20
   assert.ok(won.length >= 13, 'won ' + won.length); assert.ok(mid(won.map(x => x.drops)) <= 56, 'drops ' + mid(won.map(x => x.drops)));
   if (level >= 7) assert.ok(won.every(x => x.slept), 'Ava did not fall asleep');
+});
+for (const level of [6, 8]) test(`level ${level}: the paid wider basket helps, it never lowers the chance to win`, async () => {
+  const p = await game(level), wins = async wide => (await rounds(p, level, 60, wide)).filter(x => x.won).length;
+  const plain = await wins(false), wide = await wins(true);
+  assert.ok(wide >= plain, `won ${wide} of 60 with the boost, ${plain} without`);
+});
+test('the wider basket is wider on every level, and the treats keep their size on screen', async () => {
+  const p = await game(1);
+  for (const level of [1, 2, 5, 8, 12]) {
+    const [a, b] = await p.evaluate(level => [false, true].map(wide => {
+      const A = window.PG.arena, inst = window.PG.arcade.get('avamerge').create(level, {}), s = inst._s, draw = window.PG.drawSprite, seen = [];
+      if (wide) inst.boost('wide');
+      inst.update(1 / 60, A); s.cur = s.next = 0; s.t = 9;
+      s.items = [{ id: 1, k: 6, x: 0.4, y: 0.7, vx: 0, vy: 0, rot: 0, vr: 0, born: 0 }];
+      const edge = x => { inst.move(x); window.PG.drawSprite = (c, f, x, y, w) => seen.push([f, x, w]); try { inst.draw(document.createElement('canvas').getContext('2d'), A); } finally { window.PG.drawSprite = draw; } return seen.filter(q => q[0].includes('biscuit')).pop()[1]; };
+      const left = edge(A.x), right = edge(A.x + A.w);
+      return { span: right - left, bone: seen.filter(q => q[0].includes('bone')).pop()[2], left: left - A.x, right: A.x + A.w - right };
+    }), level);
+    assert.ok(b.span > a.span * 1.05, `level ${level}: ${b.span} px against ${a.span}`);
+    assert.ok(Math.abs(b.bone - a.bone) < 0.01, `level ${level}: a bone of ${b.bone} px against ${a.bone}`);
+    assert.ok(b.left > 0 && b.right > 0);
+  }
 });
 test('one lucky merge does not end level 1, every goal treat counts', async () => {
   const p = await game(1); await start(p); const need = await p.evaluate(() => window.__poly.AR.goal.count); assert.ok(need > 1);
@@ -93,5 +116,17 @@ for (const level of [1, 3, 8]) test(`level ${level} played with real touches in 
   const r = await p.evaluate(() => { const { AR } = window.__poly; return { sub: AR.sub, won: AR.won, over: AR.inst.over, drops: AR.inst.stats.drops }; });
   assert.equal(r.sub, 'result', JSON.stringify(r)); assert.notEqual(r.over.cause, 'error'); assert.ok(r.drops > 5); assert.deepEqual(p.errors, []);
   if (level < 8) assert.ok(r.won, JSON.stringify(r)); // level 8 may be lost now and then
+});
+test('level 7: a golden biscuit already in the air is waited for; after a real loss nothing merges any more', async () => {
+  const p = await game(7); const r = await p.evaluate(() => {
+    const A = { x: 10, y: 150, w: 370, h: 500 }, R = k => 0.058 * Math.pow(1.235, k);
+    // three big treats on top of each other reach over the line
+    const col = (s, H) => [[7, H - R(7)], [6, H - 2 * R(7) - R(6)], [7, H - 3 * R(7) - 2 * R(6)]].map(([k, y], i) => ({ id: 800 + i, k, x: 0.74, y, vx: 0, vy: 0, rot: 0, vr: 0, born: -9 }));
+    const make = gold => { const i = PG.arcade.get('avamerge').create(7, {}), s = i._s; i.update(1 / 60, A); const H = (150 + 500 - 34 - (150 + 500 * 0.24)) / (370 * (0.9 - 0.16)); s.items = [...col(s, H), { id: 700, k: 8, x: 0.32, y: H - R(8), vx: 0, vy: 0, rot: 0, vr: 0, born: -9 }, { id: 701, k: 0, x: 0.32, y: 0.2, vx: 0, vy: 0.3, rot: 0, vr: 0, born: gold ? s.t : -9, gold: true }]; s.danger = 2.199; return i; };
+    const a = make(true); for (let n = 0; n < 60; n++) a.update(1 / 60, A);
+    const b = make(true); b.over = { won: false, cause: 'overflow' }; for (let n = 0; n < 60; n++) b.update(1 / 60, A);
+    return { a: [a.over, a._s.sleepAt > 0], b: b._s.sleepAt > 0 };
+  });
+  assert.deepEqual(r, { a: [null, true], b: false });
 });
 await run('merge');
