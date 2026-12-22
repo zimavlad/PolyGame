@@ -33,6 +33,7 @@ function load(path) {
   let im = IMG[path];
   if (!im) {
     im = IMG[path] = new Image(); im.decoding = 'async'; im.src = `${path}?v=${V}`;
+    im.onerror = () => setTimeout(() => { delete IMG[path]; }, 4000); // a bad moment on the network: ask again later
     // decode off the main thread now, so the first draw does not stall a frame
     if (im.decode) im.decode().then(() => { im.ready = true; }).catch(() => { im.ready = im.complete && im.naturalWidth > 0; });
   }

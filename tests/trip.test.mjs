@@ -10,20 +10,20 @@ const KEEP = ['score', 'energy', 'placements', 'streak', 'grid', 'tray', 'meter'
 
 test('the first thing lies where the starting piece clears, and that move digs it up', async () => {
   const p = await endless(); const a = await trip(p);
-  assert.deepEqual([a.bury.r, a.bury.c, a.bury.id, a.bury.nw], [8, 6, 'ball', true]);
+  assert.deepEqual([a.bury.r, a.bury.c, a.bury.id, a.bury.nw], [8, 6, 'biscuit', true]);
   await p.evaluate(() => window.__poly.placePiece(0, 8, 6));
   const b = await trip(p);
-  assert.equal(b.bury, null); assert.deepEqual(b.saved.found, { ball: 1 }); assert.equal(b.saved.stageDigs, 1);
+  assert.equal(b.bury, null); assert.deepEqual(b.saved.found, { biscuit: 1 }); assert.equal(b.saved.stageDigs, 1);
   assert.ok(b.next >= 9 && b.next <= 13, 'next at ' + b.next); assert.equal(b.run.bury, null); assert.equal(b.run.buryNext, b.next);
   await p.waitForTimeout(300); assert.deepEqual(p.errors, []);
 });
 test('a run saved before the journey existed comes back whole and gets its first thing at once', async () => {
   const p = await endless(); await play(p, 5); const a = await snap(p); await p.evaluate(() => { window.__poly.G.placements = 0; });
-  for (const [bury, buryNext] of [[undefined, undefined], [{ r: 9, c: 0, id: 'ball', at: 0 }, 1], [{ r: 1, c: 1, id: 'nope', at: 0 }, 'x'], ['?', null], [{ r: 1, c: 1, id: 'ball', at: 9999 }, 2]]) {
+  for (const [bury, buryNext] of [[undefined, undefined], [{ r: 9, c: 0, id: 'biscuit', at: 0 }, 1], [{ r: 1, c: 1, id: 'nope', at: 0 }, 'x'], ['?', null], [{ r: 1, c: 1, id: 'biscuit', at: 9999 }, 2]]) {
     await p.evaluate(([bury, buryNext, KEY]) => { window.__poly.G.placements = 0; const s = JSON.parse(localStorage.getItem('polygame.run')); delete s.bury; delete s.buryNext; if (bury) Object.assign(s, { bury, buryNext }); localStorage.setItem('polygame.run', JSON.stringify(s)); localStorage.removeItem(KEY); }, [bury, buryNext, KEY]);
     await reload(p); assert.match(await p.textContent('#btnEndless'), /Продовжити/); await p.click('#btnEndless');
     const b = await snap(p), t = await trip(p); for (const k of KEEP) assert.deepEqual(b[k], a[k], k);
-    assert.ok(t.bury && t.bury.id === 'ball' && t.bury.at === a.placements, JSON.stringify(t.bury)); assert.equal(b.grid[t.bury.r][t.bury.c], -1);
+    assert.ok(t.bury && t.bury.id === 'biscuit' && t.bury.at === a.placements, JSON.stringify(t.bury)); assert.equal(b.grid[t.bury.r][t.bury.c], -1);
     assert.deepEqual(t.run.bury, t.bury, 'a second reload would move it');
   }
   assert.deepEqual(p.errors, []);
@@ -62,11 +62,11 @@ test('score, energy, pieces and the arcade meter are the same with and without t
   assert.deepEqual(p.errors, []); assert.deepEqual(q.errors, []);
 });
 // placements that never clear: the board is wiped before each one
-const idle = (p, n) => p.evaluate(n => { const { G, placePiece } = window.__poly; for (let k = 0; k < n; k++) { for (const row of G.grid) row.fill(-1); const i = G.tray.findIndex(Boolean); placePiece(i, 0, 0); } }, n);
+const idle = (p, n) => p.evaluate(n => { const { G, placePiece } = window.__poly; for (let k = 0; k < n; k++) { for (const row of G.grid) row.fill(-1); const i = G.tray.findIndex(Boolean); G.tray[i] = { ...G.tray[i], cells: [[0, 0]] }; placePiece(i, 0, 0); } }, n);
 test('a thing nobody reaches is dug up by Ava: after 8 moves on an empty shelf, then after 16', async () => {
   const p = await endless(); await p.evaluate(() => { const { G } = window.__poly; G.bury.r = 7; G.bury.c = 7; });
   await idle(p, 7); assert.ok((await trip(p)).bury); const e = (await snap(p)).energy; await idle(p, 1);
-  let t = await trip(p); assert.equal(t.bury, null); assert.deepEqual(t.saved.found, { ball: 1 }); assert.equal((await snap(p)).energy, e);
+  let t = await trip(p); assert.equal(t.bury, null); assert.deepEqual(t.saved.found, { biscuit: 1 }); assert.equal((await snap(p)).energy, e);
   await idle(p, t.next - t.placements); t = await trip(p); assert.ok(t.bury); assert.equal(t.bury.id, 'stick');
   await p.evaluate(() => { const { G } = window.__poly; G.bury.r = 7; G.bury.c = 7; });
   await idle(p, 15); assert.ok((await trip(p)).bury); await idle(p, 1); assert.equal((await trip(p)).saved.found.stick, 1);
@@ -76,7 +76,7 @@ test('a chain over the cell digs it up too', async () => {
   const at = await p.evaluate(() => { const { G, cellCenter } = window.__poly; G.bury.r = 0; G.bury.c = 1; G.grid[0][0] = 1; G.grid[0][1] = 1; return [cellCenter(0, 0), cellCenter(0, 1)]; });
   await p.waitForFunction(() => PG.now > window.__poly.G.busyUntil);
   await p.mouse.move(...at[0]); await p.mouse.down(); await p.mouse.move(...at[1], { steps: 6 }); await p.mouse.up();
-  const t = await trip(p); assert.equal(t.bury, null); assert.equal(t.saved.found.ball, 1); assert.equal((await snap(p)).energy, 2);
+  const t = await trip(p); assert.equal(t.bury, null); assert.equal(t.saved.found.biscuit, 1); assert.equal((await snap(p)).energy, 2);
 });
 test('four finds and the walk goes on: park, beach, yard, park', async () => {
   const p = await endless(); const seen = await p.evaluate(() => {
@@ -101,8 +101,7 @@ test('nothing is buried outside the endless puzzle', async () => {
 test('an error inside the journey breaks neither a move, nor the save, nor the picture', async () => {
   const p = await endless();
   await p.evaluate(() => { const h = PG.hooks.trip; for (const k in h) h[k] = () => { if (PG.ctx) { PG.ctx.save(); PG.ctx.globalAlpha = 0.01; } throw new Error('boom ' + k); }; });
-  const n = await play(p, 4); assert.ok(n >= 1); const a = await snap(p); await p.waitForTimeout(400);
-  assert.equal(await p.evaluate(() => PG.ctx.globalAlpha), 1); assert.deepEqual(p.errors, []);
+  const n = await play(p, 4); assert.ok(n >= 1); const a = await snap(p); await p.waitForFunction(() => PG.ctx.globalAlpha === 1); assert.deepEqual(p.errors, []);
   await reload(p); await p.click('#btnEndless'); const b = await snap(p); for (const k of KEEP) assert.deepEqual(b[k], a[k], k);
 });
 test('the shelf opens from the menu and from pause and goes back there', async () => {
@@ -114,7 +113,7 @@ test('the shelf opens from the menu and from pause and goes back there', async (
     await p.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))); // the card grows in
     const m = await p.evaluate(() => { const s = document.querySelector('#shelf .scroll'), r = [...document.querySelectorAll('#shelf button')].map(b => b.getBoundingClientRect()); const pn = document.querySelector('#shelf .panel').getBoundingClientRect(); return { small: r.filter(b => b.width < 44 || b.height < 44).length, scrolls: s.scrollHeight > s.clientHeight, wide: s.scrollWidth - s.clientWidth, in: pn.top >= 0 && pn.bottom <= innerHeight, cut: [...document.querySelectorAll('#shelf .find b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent) }; });
     assert.deepEqual(m, { small: 0, scrolls: true, wide: 0, in: true, cut: [] });
-    await p.click('#shelf .find.got >> nth=1'); assert.match(await p.textContent('#shelfLine'), /Найкраща паличка/);
+    await p.click('#shelf .find.got >> nth=1'); assert.match(await p.textContent('#shelfLine'), /М'ячик! Кидай ще!/);
     await p.click('#shelfBack'); assert.equal(await p.isHidden('#menu'), false); assert.equal((await snap(p)).state, 'menu');
     await p.click('#btnEndless'); await play(p, 1); const a = await snap(p); await p.keyboard.press('Escape');
     assert.match(await p.textContent('#pause'), /Подорож з Авою/); assert.match(await p.textContent('#pause'), /Пляж/);
@@ -155,5 +154,38 @@ test('a find caught by an arcade round is shown after it', async () => {
   await p.waitForFunction(() => window.__poly.G.state === 'arcade' && window.__poly.G.arenaVis === 1);
   const a = await p.evaluate(() => window.__poly.trip.clock()); await p.waitForTimeout(700); assert.equal(await p.evaluate(() => window.__poly.trip.clock()), a);
   assert.ok(await p.evaluate(() => !!window.__poly.trip.fx()));
+});
+test('the first thing is not round, and round things are drawn small, so none can pass for a dot', async () => {
+  const p = await endless(); assert.equal((await trip(p)).bury.id, 'biscuit');
+  const w = await p.evaluate(() => { const { trip: t } = window.__poly; return t.FINDS.filter(f => ['ball', 'tennis'].includes(f.id)).map(t.shadeSize); });
+  for (const k of w) assert.ok(k <= 0.62, 'size ' + k);
+});
+test('the same thing never comes twice in a row, not even in a new place', async () => {
+  const p = await endless(); const bad = await p.evaluate(() => {
+    const { G, trip: t } = window.__poly; let n = 0;
+    for (let run = 0; run < 40; run++) { Object.assign(t.T, { stage: 0, stageDigs: 0, sinceNew: 0, legs: 0, found: {}, last: '' }); let was = ''; for (let i = 0; i < 40; i++) { G.bury = null; G.buryNext = 0; t.buryIfDue(); if (G.bury.id === was) n++; was = G.bury.id; t.dig('clear'); } }
+    return n;
+  }); assert.equal(bad, 0);
+});
+test('a new find that was not shown yet is told about after the app comes back', async () => {
+  const p = await endless(); await p.evaluate(() => window.__poly.placePiece(0, 8, 6)); assert.equal((await trip(p)).saved.unseen, 'biscuit');
+  await reload(p); await p.click('#btnEndless'); await p.waitForFunction(() => window.__poly.trip.talk().some(q => q.text === 'Хтось загубив. Ава знайшла.'));
+  await p.waitForFunction(() => !JSON.parse(localStorage.getItem('polygame.trip')).unseen);
+});
+test('dots next to a find keep their colour, and picking up a piece sends the find to Ava', async () => {
+  const p = await endless(shelfOf(0, { biscuit: 1, stick: 1, ball: 1 }));
+  await p.evaluate(() => { const { G, trip: t } = window.__poly; for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) G.grid[r][c] = 0; G.bury = { r: 4, c: 4, id: 'biscuit', at: G.placements, nw: false }; t.dig('ava'); });
+  await p.waitForFunction(() => { const t = window.__poly.trip; return t.fx() && t.clock() - t.fx().t0 > 1; });
+  const px = await p.evaluate(() => { const c = document.querySelector('canvas'), k = c.width / PG.W, at = (r, q) => { const [x, y] = PG.cellCenter(r, q); return [...c.getContext('2d').getImageData(Math.round(x * k), Math.round((y + 6) * k), 1, 1).data].slice(0, 3); }; return [at(0, 0), at(4, 3), at(4, 5), at(3, 4)]; });
+  for (const q of px.slice(1)) for (let i = 0; i < 3; i++) assert.ok(Math.abs(q[i] - px[0][i]) <= 24, JSON.stringify(px));
+  assert.ok(await p.evaluate(() => { const t = window.__poly.trip; t.hurry(); return t.clock() - t.fx().t0 >= 1.6; }));
+});
+test('the shelf shows its pictures without a connection', async () => {
+  const p = await open('', shelfOf(0, { biscuit: 1 })); await p.waitForFunction(() => window.__poly.trip.FINDS.every(f => PG.sprite(f.img))); await p.context().setOffline(true);
+  await p.click('#btnShelf'); await p.waitForTimeout(600); assert.equal(await p.evaluate(() => [...document.querySelectorAll('#shelf img')].filter(i => i.complete && !i.naturalWidth).length), 0);
+});
+test('a picture that failed once is asked for again', async () => {
+  const p = await open(); let n = 0; await p.route(u => u.pathname.endsWith('/finds/sock.webp'), r => ++n === 1 ? r.abort() : r.continue());
+  await p.reload(); await p.waitForFunction(() => { PG.sprite('img/finds/sock.webp'); return !!PG.sprite('img/finds/sock.webp'); }, null, { timeout: 14000 }); assert.ok(n >= 2);
 });
 await run('trip');

@@ -424,7 +424,8 @@ function trip(name, ...args) {
   try { h[name](...args); }
   catch (e) {
     logErr(e.message, 'trip.' + name, 0, 0, e.stack);
-    if (name.startsWith('draw')) { tripOff.add(name); ctxDirty = true; } // it may have left the canvas half way: start the next frame clean
+    ctxDirty = true; // it may have left the canvas half way: start the next frame clean
+    if (name.startsWith('draw')) tripOff.add(name);
   }
 }
 function boardFill() { let n = 0; for (const row of G.grid) for (const v of row) if (v >= 0) n++; return n / 81; }

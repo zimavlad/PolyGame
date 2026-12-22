@@ -294,10 +294,10 @@ button{font:inherit;color:inherit}
 @keyframes avaBob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
 @keyframes avaHop{0%{transform:none}40%{transform:translateY(-26px) rotate(-6deg) scale(1.05)}100%{transform:none}}
 /* the shelf "Скарби Ави" and the ways to it */
-#ground{position:fixed;left:0;bottom:0;width:100%;height:env(safe-area-inset-bottom,0px);display:block;pointer-events:none;opacity:0;transition:opacity .25s}
+#ground{position:fixed;left:env(safe-area-inset-left,0px);bottom:0;width:calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));height:env(safe-area-inset-bottom,0px);display:block;pointer-events:none;opacity:0;transition:opacity .25s}
 #menu .card{position:relative}
 .shelf-btn{position:absolute;top:14px;right:14px;width:54px;height:54px;border:0;border-radius:18px;background:var(--chip);cursor:pointer;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.shelf-btn img{width:28px;height:28px;object-fit:contain;pointer-events:none}
+.shelf-btn img{width:36px;height:27px;object-fit:contain;pointer-events:none}
 .shelf-btn span{font-weight:900;font-size:11px;line-height:1.1;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .shelf-btn:active{transform:scale(.94)}
 .btn.amber{background:var(--amber);color:var(--ink);box-shadow:0 6px 0 #C98A17}
@@ -341,7 +341,7 @@ button{font:inherit;color:inherit}
 
   <div id="menu" class="overlay">
     <div class="card">
-      <button id="btnShelf" class="shelf-btn" type="button" aria-label="Скарби Ави"><img src="img/treats/bone.webp" alt="" draggable="false"><span id="shelfCount">0/24</span></button>
+      <button id="btnShelf" class="shelf-btn" type="button" aria-label="Скарби Ави"><img src="img/treats/bed.webp" alt="" draggable="false"><span id="shelfCount">0/24</span></button>
       <canvas id="menuAva" class="menu-ava" width="384" height="384" role="img" aria-label="Ава"></canvas>
       <h1 class="logo">POLYGAME</h1>
       <p class="tag">Головоломка, судоку й аркади в одній грі</p>

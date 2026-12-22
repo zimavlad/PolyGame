@@ -16,8 +16,8 @@ const PLACES = [
 const T_ = 'img/treats/', F_ = 'img/finds/';
 // the order inside a place is the order in which new things turn up
 const FINDS = [
-  ['ball', "М'ячик", "Гав! М'ячик! Кидай ще!", 0, T_], ['stick', 'Паличка', 'Найкраща паличка в парку.', 0, F_],
-  ['biscuit', 'Печиво-кісточка', 'Хтось загубив. Ава знайшла.', 0, T_], ['chestnut', 'Каштан', 'Гладенький. На їжу не схожий.', 0, F_],
+  ['biscuit', 'Печиво-кісточка', 'Хтось загубив. Ава знайшла.', 0, T_], ['stick', 'Паличка', 'Найкраща паличка в парку.', 0, F_],
+  ['ball', "М'ячик", "Гав! М'ячик! Кидай ще!", 0, T_], ['chestnut', 'Каштан', 'Гладенький. На їжу не схожий.', 0, F_],
   ['frisbee', 'Тарілочка', 'Сама прилетіла, чесно.', 0, T_], ['pinecone', 'Шишка', 'Колеться, але несу.', 0, F_],
   ['mitten', 'Рукавичка', 'Чиясь. Пахне зимою.', 0, F_], ['bell', 'Дзвіночок', 'Дзинь! Ава аж підстрибнула.', 0, F_],
   ['shell', 'Мушля', 'У ній шумить море.', 1, F_], ['bone', 'Кісточка', 'Море принесло. Дякую, море.', 1, T_],
@@ -33,6 +33,8 @@ const BY = {}; for (const f of FINDS) BY[f.id] = f;
 const DIGS = 4, FAV = 5; // finds in one place before the walk goes on; copies that make a thing a favourite
 // how many digs one new thing costs: the first evening is generous, the full shelf takes weeks
 const need = n => n < 3 ? 1 : n < 8 ? 3 : n < 16 ? 5 : 7;
+const ROUND = { ball: 1, tennis: 1 }; // drawn smaller while buried, or they look like a grey dot of the puzzle
+const shadeSize = f => ROUND[f.id] ? 0.6 : 0.8;
 
 /* ================= state ================= */
 const KEY = 'polygame.trip';
@@ -41,16 +43,18 @@ function rnd() { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed 
 const rin = n => Math.floor(rnd() * n);
 const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 
-const T = { stage: 0, stageDigs: 0, sinceNew: 0, legs: 0, found: {} };
+// last: the thing dug up before this one; unseen: a new find she has not been shown yet
+const T = { stage: 0, stageDigs: 0, sinceNew: 0, legs: 0, found: {}, last: '', unseen: '' };
 function load() {
   const s = store.get(KEY, null); if (!s || s.v !== 1) return;
   T.stage = isInt(s.stage, 0, PLACES.length - 1) ? s.stage : 0;
   T.stageDigs = isInt(s.stageDigs, 0, DIGS - 1) ? s.stageDigs : 0;
   T.sinceNew = isInt(s.sinceNew, 0, 1e9) ? s.sinceNew : 0;
   T.legs = isInt(s.legs, 0, 1e9) ? s.legs : 0;
+  T.last = BY[s.last] ? s.last : ''; T.unseen = BY[s.unseen] ? s.unseen : '';
   if (s.found && typeof s.found === 'object') for (const f of FINDS) if (typeof s.found[f.id] === 'number') T.found[f.id] = Math.max(1, Math.floor(s.found[f.id]) || 1);
 }
-function save() { store.set(KEY, { v: 1, stage: T.stage, stageDigs: T.stageDigs, sinceNew: T.sinceNew, legs: T.legs, found: T.found }); }
+function save() { store.set(KEY, { v: 1, stage: T.stage, stageDigs: T.stageDigs, sinceNew: T.sinceNew, legs: T.legs, found: T.found, last: T.last, unseen: T.unseen }); }
 load();
 const have = place => FINDS.filter(f => T.found[f.id] && (place == null || f.place === place)).length;
 const on = () => G.mode === 'endless';
@@ -64,7 +68,7 @@ function buryIfDue() {
   let cell = cells[rin(cells.length)];
   // the very first thing lies where a clear is closest, so she meets it within a move or two
   if (!have()) { let top = -1; for (const q of cells) { const v = PG.groupFill(q[0], q[1]); if (v > top) { top = v; cell = q; } } }
-  const here = FINDS.filter(f => f.place === T.stage), known = here.filter(f => T.found[f.id]), fresh = here.find(f => !T.found[f.id]);
+  const here = FINDS.filter(f => f.place === T.stage), known = here.filter(f => T.found[f.id] && f.id !== T.last), fresh = here.find(f => !T.found[f.id]);
   const nw = !!fresh && (!known.length || T.sinceNew + 1 >= need(have()));
   const f = nw ? fresh : known[rin(known.length)];
   G.bury = { r: cell[0], c: cell[1], id: f.id, at: G.placements, nw };
@@ -74,7 +78,7 @@ function dig(by) {
   const b = G.bury; if (!b) return;
   G.bury = null; G.buryNext = G.placements + 8 + rin(5);
   const n = T.found[b.id] = (T.found[b.id] || 0) + 1, nw = n === 1, stage = T.stage;
-  T.sinceNew = nw ? 0 : T.sinceNew + 1;
+  T.sinceNew = nw ? 0 : T.sinceNew + 1; T.last = b.id; if (nw) T.unseen = b.id;
   T.stageDigs++;
   if (T.stageDigs >= DIGS) { T.stage = (T.stage + 1) % PLACES.length; T.stageDigs = 0; T.legs++; }
   save();
@@ -109,6 +113,7 @@ function show(b, n, nw) {
 // the thing reaches Ava: the pill counts it and, for a new one, she says what she thinks of it
 function land() {
   const { f, n, nw } = fx, a = spot(); fx = null;
+  if (nw && T.unseen === f.id) { T.unseen = ''; save(); }
   view.dotAt = clock; view.digs = T.stage === view.stage ? T.stageDigs : DIGS;
   for (let i = 0; i < 8; i++) { const q = Math.PI * 2 * i / 8; dust.push({ x: a.x, y: a.y - a.h * 0.6, vx: Math.cos(q) * 70, vy: Math.sin(q) * 70, t: 0, max: 0.5, size: 2.2, col: nw ? PAL[1] : '#FFFFFF' }); }
   let wait = 0.5;
@@ -116,6 +121,8 @@ function land() {
   if (nw) { say(f.line, 2.8, 0, f.img); wait = 3; } else if (n === FAV) { say('Тепер це улюблене!', 2.6, 0, f.img); wait = 2.8; }
   if (T.stage !== view.stage) trek = { t0: clock + wait, dur: REDUCED ? 0 : 1.4, from: view.stage, to: T.stage, off: false };
 }
+// she is already picking up the next piece: the find does not stay in the way
+function hurry() { if (fx) { const t = clock - fx.t0; if (t > POP + 0.35 && t < HOLD) fx.t0 = clock - HOLD; } }
 function arrive() {
   const p = PLACES[trek.to]; view = { stage: trek.to, digs: T.stage === trek.to ? T.stageDigs : 0, dotAt: -9 }; trek = null;
   say(p.go, 2.2, 0.1);
@@ -200,12 +207,15 @@ function star(ctx, x, y, r, col) {
 function drawUnder() {
   const b = G.bury; if (!on() || !b || G.grid[b.r][b.c] >= 0) return;
   const im = shade(BY[b.id]); if (!im) return;
-  const ctx = PG.ctx, [x, y] = PG.cellCenter(b.r, b.c), cs = PG.layout.board.cell, k = cs * 0.8 / Math.max(im.width, im.height);
+  const ctx = PG.ctx, [x, y] = PG.cellCenter(b.r, b.c), cs = PG.layout.board.cell, k = cs * shadeSize(BY[b.id]) / Math.max(im.width, im.height);
   ctx.globalAlpha = 0.5; ctx.drawImage(im, x - im.width * k / 2, y - im.height * k / 2, im.width * k, im.height * k); ctx.globalAlpha = 1;
 }
 function drawOver() {
   const b = G.bury; if (!on() || !b) return;
   const ctx = PG.ctx, [x, y] = PG.cellCenter(b.r, b.c), cs = PG.layout.board.cell, t = REDUCED ? 0 : PG.now;
+  if (!have()) { // the first time a ring shows which cell Ava means
+    const q = REDUCED ? 0.4 : (t * 0.8) % 1; ctx.strokeStyle = rgba(PAL[1], 0.9 * (1 - q)); ctx.lineWidth = 2.5; circle(x, y, cs * (0.42 + 0.3 * q)); ctx.stroke();
+  }
   if (G.grid[b.r][b.c] >= 0) { // the dot itself stays exactly as it is, only a ring around it remembers the place
     const n = 9, R = cs * 0.44;
     ctx.strokeStyle = rgba(SOFT, 0.7); ctx.lineWidth = 2; ctx.lineCap = 'butt';
@@ -221,6 +231,7 @@ function spot() {
   const h = clamp(y - (t.y + t.h / 2 + 1.5 * L.trayCell) - 6, 48, 78);
   return { x: L.board.x + 28, y, h, size: h / 1.68 };
 }
+let nudge = 0;
 function poseNow() {
   let top = null; for (const a of acts) if (clock >= a.from && clock < a.to && (!top || a.pri >= top.pri)) top = a;
   if (top) return top.pose;
@@ -236,7 +247,8 @@ function drawAva() {
   ctx.save(); ctx.globalAlpha = vis;
   PG.ava.draw(ctx, x, a.y, a.size, { pose, t: PG.now });
   if (pose === 'run' && !REDUCED) { ctx.restore(); return; }
-  const says = talk.find(q => clock >= q.from), left = a.x + a.h * 0.34 + 12;
+  nudge += ((pose === 'sniff' || pose === 'dig' ? 24 : 0) - nudge) * 0.18; // her nose reaches further when she sniffs
+  const says = talk.find(q => clock >= q.from), left = a.x + a.h * 0.34 + 12 + (REDUCED ? 0 : nudge);
   if (says) drawBubble(ctx, says, left, a.y - 4); else drawPill(ctx, left, a.y - 4);
   ctx.restore();
 }
@@ -278,13 +290,12 @@ function drawFx() {
   ctx.globalAlpha = 1;
   if (!fx) return;
   const t = clock - fx.t0, cs = PG.layout.board.cell, b = PG.layout.board; if (t < POP) return;
-  const big = cs * 1.5, pop = REDUCED ? 1 : easeOutBack(clamp((t - POP) / 0.35, 0, 1)), y0 = clamp(fx.y - cs * 0.2, b.y + cs * 0.9, b.y + b.s - cs * 1.75);
+  const big = cs * 1.35, pop = REDUCED ? 1 : easeOutBack(clamp((t - POP) / 0.35, 0, 1)), y0 = clamp(fx.y - cs * 0.2, b.y + cs * 0.9, b.y + b.s - cs * 1.75);
   let x = clamp(fx.x, b.x + big / 2, b.x + b.s - big / 2), y = lerp(fx.y, y0, clamp(pop, 0, 1)), h = big * pop;
   ctx.save(); ctx.globalAlpha = vis;
   if (t < HOLD) {
-    // a soft light behind it lifts it off the dots and the points
-    const g = ctx.createRadialGradient(x, y, 0, x, y, big * 1.05); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(0.55, 'rgba(255,255,255,0.75)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.globalAlpha = vis * clamp(pop, 0, 1); ctx.fillStyle = g; circle(x, y, big * 1.05); ctx.fill();
+    // a white disc of its own size lifts it off the points; the dots around keep their colour
+    ctx.globalAlpha = vis * clamp(pop, 0, 1) * 0.92; ctx.fillStyle = CARD; circle(x, y, cs * 0.6); ctx.fill(); ctx.globalAlpha = vis;
   } else {
     const a = spot(), k = easeInOut(clamp((t - HOLD) / (FLY || 1), 0, 1)), x1 = a.x + a.h * 0.12, y1 = a.y - a.h * 0.55;
     y = lerp(y, y1, k) - Math.sin(k * Math.PI) * 46; x = lerp(x, x1, k); h = lerp(big, a.h * 0.38, k);
@@ -303,7 +314,7 @@ function drawFx() {
 /* ================= the shelf ================= */
 let shelfFrom = 'menu';
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const pic = (src, cls) => { const i = el('img', cls); i.src = src; i.alt = ''; i.draggable = false; return i; };
+const pic = (src, cls) => { const i = el('img', cls); i.src = `${src}?v=${PG.BUILD}`; i.alt = ''; i.draggable = false; return i; };
 const total = FINDS.length;
 function headLine() {
   const n = have(); if (!n) return 'Полиця поки порожня. Перша знахідка вже закопана на полі.';
@@ -357,9 +368,11 @@ PG.hooks.trip = {
   resumed(s) { // the saved run is back on the board
     const b = s.bury, ok = b && isInt(b.r, 0, 8) && isInt(b.c, 0, 8) && BY[b.id] && typeof b.at === 'number' && b.at <= s.placements;
     if (typeof s.buryNext === 'number' && isFinite(s.buryNext)) G.buryNext = s.buryNext;
+    const told = BY[T.unseen]; // found, but the app was closed before she saw it
     G.bury = ok ? { r: b.r, c: b.c, id: b.id, at: b.at, nw: !T.found[b.id] } : null;
     if (!ok && b) G.buryNext = s.placements;
     this.run(); PG.saveRun(); // or the next reload would bury it somewhere else
+    if (told) { T.unseen = ''; save(); say(told.line, 3, 0.8, told.img); act('hop', 7, 1.6, 0.8); }
   },
   cleared(cells, how) {
     if (!on()) return;
@@ -373,12 +386,12 @@ PG.hooks.trip = {
   },
   record() { act('hop', 6, 2.5); },
   stuck() { if (on()) act('scared', 3, 1.2); },
-  touch() { touchAt = clock; },
+  touch() { touchAt = clock; hurry(); },
   drawBack, drawUnder, drawOver, drawAva, drawFx
 };
 PG.trip = {
   openShelf, total, have,
   get place() { return PLACES[T.stage].title; }
 };
-window.__poly.trip = { T, FINDS, PLACES, need, buryIfDue, dig, spot, sync, view: () => view, clock: () => clock, fx: () => fx };
+window.__poly.trip = { T, FINDS, PLACES, need, buryIfDue, dig, spot, sync, view: () => view, clock: () => clock, fx: () => fx, talk: () => talk, hurry, shadeSize };
 })();
