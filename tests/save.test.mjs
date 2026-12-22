@@ -44,7 +44,7 @@ test('closing the game during an arcade round brings the board back without that
 test('points and energy won in an arcade round survive a reload on its result card', async () => {
   const p = await endless(); await play(p, 2);
   await p.evaluate(() => { const { G } = window.__poly; G.rush.meter = G.rush.need; G.rush.next = 'stack'; }); await play(p, 1);
-  await p.waitForFunction(() => window.__poly.G.state === 'arcade'); await p.waitForTimeout(600);
+  await p.waitForFunction(() => window.__poly.G.state === 'arcade'); await p.waitForFunction(() => PG.now >= window.__poly.G.busyUntil);
   await p.keyboard.press('Space'); await p.evaluate(() => { const { AR } = window.__poly; AR.inst.progress = AR.goal.count; });
   await p.waitForFunction(() => window.__poly.AR.sub === 'result'); const a = await snap(p);
   await reload(p); await p.click('#btnEndless'); await p.waitForTimeout(100); same(await snap(p), a, ['score', 'energy', 'grid']);
