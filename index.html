@@ -170,6 +170,7 @@ button{font:inherit;color:inherit}
 .wish-count{margin:4px 2px 12px;text-align:right;color:var(--ink-soft);font-weight:800;font-size:11px;opacity:.7}
 .wish-big{margin:16px 0 0;font-family:var(--font-display);font-weight:800;font-size:24px}
 .wish-done .btn{margin-top:4px}
+.wish-reply{margin:6px 0 0;padding:8px 10px;border-radius:12px;background:#E3F6F1;font-size:14px;font-weight:800}
 .wish-past{margin:16px 20px 0;border-top:2px solid var(--line);padding-top:10px}
 .wish-h{margin:0 0 6px;font-weight:900;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
 .wish-past ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -312,7 +313,7 @@ button{font:inherit;color:inherit}
         <button id="btnPath" class="btn" type="button">Шлях<small id="pathInfo">Рівень 1</small></button>
         <button id="btnEndless" class="btn teal" type="button"><span id="endlessName">Нескінченна гра</span><small id="endlessInfo">Рекорд 0</small></button>
         <button id="btnLibrary" class="btn violet" type="button">Ігротека<small id="libInfo">Аркади й міні-ігри</small></button>
-        <button id="btnWish" class="btn wishbtn" type="button">Хочу, щоб…<small>Напиши, що додати в гру</small></button>
+        <button id="btnWish" class="btn wishbtn" type="button">Хочу, щоб…<small id="wishInfo">Напиши, що додати в гру</small></button>
       </div>
       <p id="ver" class="ver"></p>
       <p class="ver">Гра надсилає анонімну статистику партій, щоб ми її покращували.</p>
@@ -413,7 +414,9 @@ button{font:inherit;color:inherit}
       <div class="actions">
         <button id="leNext" class="btn teal" type="button">Далі</button>
         <button id="leRevive" class="btn violet" type="button">+5 ходів<small>за міні-гру</small></button>
+        <button id="leAd" class="btn violet" type="button">Міні-гра<small>+2 ⚡ на наступний рівень</small></button>
         <button id="leRetry" class="btn" type="button">Ще раз</button>
+        <button id="leSkip" class="btn ghost" type="button">Пропустити рівень</button>
       </div>
       <button id="leMap" class="link" type="button">На карту</button>
     </div>

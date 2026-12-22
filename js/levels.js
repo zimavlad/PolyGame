@@ -12,13 +12,13 @@ const HAND = [
   { title: 'Перші лінії', moves: 10, goals: [{ t: 'lines', n: 2 }], seed: 'rows', tray: [['XXX'], ['XXX'], ['XX', 'XX']], tip: 'Перетягуй фігури на поле. Заповни 2 рядки або стовпці, і вони зникнуть.' },
   { title: 'Квадрати 3×3', moves: 12, goals: [{ t: 'boxes', n: 2 }], seed: 'boxes', tray: [['X', 'X', 'X'], ['X', 'X', 'X'], ['X']], tip: 'Заповнений квадрат 3×3 теж зникає.' },
   { title: 'Червоні точки', moves: 12, energy: 4, goals: [{ t: 'color', c: 0, n: 10 }], seed: 'pairs', tip: 'Веди пальцем по сусідніх точках одного кольору: вони лопаються за 1 ⚡.' },
-  { kind: 'arcade', game: 'spike' },
+  { kind: 'arcade', game: 'avawalk' },
   { title: 'Петля', moves: 14, energy: 3, goals: [{ t: 'loops', n: 1 }, { t: 'lines', n: 2 }], seed: 'square', tip: 'Замкни петлю з чотирьох точок одного кольору — зникне весь цей колір. Потім заповни 2 рядки або стовпці.' },
   { title: 'Перше судоку', sudoku: true, moves: 14, goals: [{ t: 'boxes', n: 1 }], seed: 'sudoku:b1', tip: 'На кожній кульці є цифра. Став фігури так, щоб цифри не повторювались у рядку, стовпці й квадраті 3×3. Заповни один квадрат 3×3 до кінця.' },
-  { title: 'Два кольори', moves: 18, energy: 4, goals: [{ t: 'color', c: 1, n: 10 }, { t: 'color', c: 2, n: 10 }], seed: 'random' },
+  { title: 'Два кольори', moves: 22, energy: 4, goals: [{ t: 'color', c: 1, n: 10 }, { t: 'color', c: 2, n: 10 }], seed: 'random' },
   { kind: 'arcade', game: 'stack' },
   { title: 'Судоку-лінії', sudoku: true, moves: 18, goals: [{ t: 'lines', n: 2 }], seed: 'sudoku:r2', tip: 'Добудуй рядки: у повному рядку судоку є всі цифри 1–9.' },
-  { title: 'Рахунок', moves: 16, goals: [{ t: 'score', n: 300 }], seed: 'random', tip: 'Очищення кілька ходів підряд множать очки.' },
+  { title: 'Рахунок', moves: 20, goals: [{ t: 'score', n: 300 }], seed: 'random', tip: 'Очищення кілька ходів підряд множать очки.' },
   { kind: 'arcade', game: 'knife' },
   { title: 'Судоку-квадрати', sudoku: true, moves: 24, goals: [{ t: 'boxes', n: 2 }], seed: 'sudoku:b2' },
   { title: 'Петлі', moves: 20, energy: 4, goals: [{ t: 'loops', n: 2 }, { t: 'color', c: 3, n: 12 }], seed: 'random' },
@@ -32,11 +32,12 @@ function availableArcade() {
 function seeded(n) { let s = (n * 7919) % 233280; return () => (s = (s * 9301 + 49297) % 233280) / 233280; }
 // After the hand-made start, levels cycle: colour puzzle, sudoku puzzle, arcade — a little harder every lap.
 function generated(n, noArcade) {
-  const k = n - HAND.length, step = Math.floor((k - 1) / 3), cyc = (k - 1) % 3, rng = seeded(n);
-  if (cyc === 2 && !noArcade) { const ids = availableArcade(); if (ids.length) return { kind: 'arcade', game: ids[(step + 4) % ids.length] }; }
+  const k = n - HAND.length, lap = Math.floor((k - 1) / 3), cyc = (k - 1) % 3, rng = seeded(n);
+  if (cyc === 2 && !noArcade) { const ids = availableArcade(); if (ids.length) return { kind: 'arcade', game: ids[(lap + 4) % ids.length] }; }
+  const step = Math.min(lap, 7); // goals stop growing here: past this point a longer list of the same is a chore, not a challenge
   if (cyc === 1) {
     // sudoku lines are the hardest goal on the path (one player needed six tries at level 20): fewer of them, more moves
-    const n = Math.min(2 + Math.floor(step / 3), 4), v = step % 3, nl = v === 1 ? Math.min(n, 2 + Math.floor(step / 5)) : n;
+    const n = Math.min(2 + Math.floor(step / 3), 4), v = lap % 3, nl = v === 1 ? Math.min(n, 2 + Math.floor(step / 5)) : n;
     const goals = v === 0 ? [{ t: 'boxes', n }] : v === 1 ? [{ t: 'lines', n: nl }] : [{ t: 'boxes', n: 1 }, { t: 'lines', n: Math.max(1, nl - 1) }];
     return { title: 'Судоку', sudoku: true, moves: 16 + n * 5, goals, seed: `sudoku:${v === 0 ? 'b' : v === 1 ? 'l' : 'm'}${n}` };
   }
@@ -47,7 +48,7 @@ function generated(n, noArcade) {
     [{ t: 'boxes', n: 2 + step }, { t: 'color', c: c1, n: 10 + step * 2 }],
     [{ t: 'score', n: Math.round((18 + step * 2) * 1.7) * 10 }]
   ];
-  return { title: 'Завдання', moves: 18 + step * 2, energy: 4, goals: kinds[step % kinds.length], seed: step > 2 ? 'dense' : 'random' };
+  return { title: 'Завдання', moves: 22 + step * 2, energy: 4, goals: kinds[lap % kinds.length], seed: step > 2 ? 'dense' : 'random' };
 }
 function levelDef(n) {
   let d = n <= HAND.length ? HAND[n - 1] : generated(n);
@@ -55,7 +56,17 @@ function levelDef(n) {
     const ids = availableArcade();
     d = ids.length ? Object.assign({}, d, { game: ids[n % ids.length] }) : generated(n, true);
   }
+  // a path node keeps its own difficulty: first meeting with a game is level 1, the next one level 2 and so on
+  if (d.kind === 'arcade') d = Object.assign({ level: nodeLevel(n, d.game) }, d);
   return Object.assign({ kind: 'puzzle', energy: 3 }, d);
+}
+const NODE_MAX = 8;
+const nodeGames = []; // game of every arcade node so far, by path level
+function nodeLevel(n, game) {
+  for (let i = nodeGames.length; i < n; i++) { const d = i < HAND.length ? HAND[i] : generated(i + 1); nodeGames[i] = d.kind === 'arcade' ? d.game : ''; }
+  let c = 1;
+  for (let i = 0; i < n - 1; i++) if (nodeGames[i] === game) c++;
+  return Math.min(c, NODE_MAX);
 }
 const COLOR_NAMES = ['червоних', 'жовтих', 'зелених', 'фіолетових'];
 function goalText(g, have) {
@@ -77,6 +88,7 @@ function prog() {
   return p && typeof p === 'object' && p.stars ? p : { unlocked: 1, stars: {} };
 }
 const saveProg = p => store.set('polygame.path', p);
+const tries = n => { const p = prog(); return (p.fails && Number(p.fails[n])) || 0; }; // lost tries at a level not passed yet
 const totalStars = p => Object.values(p.stars).reduce((s, v) => s + (Number(v) || 0), 0);
 function takeBonusEnergy() { const b = Number(store.get('polygame.bonusE', 0)) || 0; store.set('polygame.bonusE', 0); return b; }
 
@@ -88,10 +100,11 @@ function startLevel(n) {
     G.mode = 'solo'; G.boardVisible = false; G.toast = null;
     G.lvl = { n, def, arcade: true, goals: [], movesLeft: 0, done: false, t0: Date.now() };
     PG.log('level_start', { n, kind: 'arcade', game: def.game });
-    PG.startArcade(def.game, { from: 'level', onDone: res => {
+    PG.startArcade(def.game, { from: 'level', level: def.level, onDone: res => {
       if (res.missing || res.broken) { finishLevel(n, true, 1, { arcade: true, skipped: true }); return; }
       if (res.eGain) store.set('polygame.bonusE', (Number(store.get('polygame.bonusE', 0)) || 0) + res.eGain);
-      finishLevel(n, res.won, res.won ? 3 : 0, { arcade: true, reason: 'arcade', goal: res.goal });
+      // games with stars of their own give them; elsewhere the stars tell how many tries it took
+      finishLevel(n, res.won, res.won ? res.stars || Math.max(1, 3 - tries(n)) : 0, { arcade: true, reason: 'arcade', goal: res.goal, progress: res.progress, bones: res.bGain });
     } });
     return;
   }
@@ -112,10 +125,11 @@ function finishLevel(n, won, stars, info) {
   if (won) {
     p.unlocked = Math.max(p.unlocked, n + 1);
     p.stars[n] = Math.max(Number(p.stars[n]) || 0, stars);
+    if (p.fails) delete p.fails[n];
     saveProg(p);
     PG.sfx.win(); PG.confetti(70); PG.buzz(PG.HAP.success);
     if (!info.arcade) PG.wallet.add(stars >= 3 ? 2 : 1); // arcade nodes are paid by the arcade host already
-  }
+  } else { p.fails = Object.assign({}, p.fails, { [n]: tries(n) + 1 }); saveProg(p); }
   PG.log('level_end', {
     n, won, stars, reason: info.reason || '', arcade: !!info.arcade, score: G.score,
     movesLeft: lv ? lv.movesLeft : 0, revived: lv ? !!lv.revived : false,
@@ -132,11 +146,14 @@ function showLevelEnd(n, won, stars, info) {
   $('leStars').innerHTML = won ? [1, 2, 3].map(i => i <= stars ? '★' : '<span class="off">★</span>').join('') : '';
   $('leStars').hidden = !won;
   $('leTitle').textContent = won ? (stars === 3 ? 'Ідеально!' : 'Пройдено!') : info.reason === 'moves' ? 'Ходи скінчились' : info.reason === 'stuck' ? 'Фігури не влазять' : 'Майже вийшло';
-  if (won) $('leInfo').textContent = info.arcade ? 'Аркадний рівень пройдено' : `Очки: ${G.score}${info.bonus ? ` · за ходи, що лишились: +${info.bonus}` : ''}`;
-  else if (info.arcade) $('leInfo').textContent = info.goal ? `Ціль: ${info.goal.count} ${info.goal.unit}. Спробуй ще раз!` : 'Спробуй ще раз!';
+  if (won) $('leInfo').textContent = info.arcade ? (info.bones ? `Кісточки: +${info.bones} 🦴` : 'Аркадний рівень пройдено') : `Очки: ${G.score}${info.bonus ? ` · за ходи, що лишились: +${info.bonus}` : ''}`;
+  else if (info.arcade) $('leInfo').textContent = info.goal ? `Зроблено ${Math.min(info.progress || 0, info.goal.count)} з ${info.goal.count} ${info.goal.unit}` : 'Спробуй ще раз!';
   else $('leInfo').textContent = 'Зроблено: ' + lv.goals.map(g => goalText(g, g.t === 'score' ? G.score : g.have)).join(' · ');
   $('leNext').hidden = !won;
   $('leRevive').hidden = won || info.arcade || !lv || lv.revived || !PG.ads.size();
+  $('leAd').hidden = !won || n % 2 !== 0 || !PG.ads.size();
+  // a level that will not give in can be walked around: arcade reflexes sooner, puzzles a little later
+  $('leSkip').hidden = won || n < prog().unlocked || tries(n) < (info.arcade ? 2 : 3);
   $('leRetry').textContent = won ? 'Зіграти ще раз' : 'Спробувати знову';
   $('leRetry').className = won ? 'btn ghost' : 'btn';
   $('lvlend').dataset.n = n;
@@ -144,15 +161,21 @@ function showLevelEnd(n, won, stars, info) {
   G.state = 'lvlend';
 }
 $('leNext').addEventListener('click', () => {
-  const n = Number($('lvlend').dataset.n) || 1;
-  // every second level ends with an "ad": finishing it gives energy for the next level
-  if (n % 2 === 0 && PG.ads.size()) {
-    showOverlay(null); G.state = 'map';
-    G.boardVisible = false;
-    const shown = PG.showAd(null, { reason: 'break', reward: { label: '+2 ⚡ на наступний рівень', fn: () => store.set('polygame.bonusE', (Number(store.get('polygame.bonusE', 0)) || 0) + 2) }, onDone: () => openMap() });
-    if (shown) return;
-  }
-  openMap();
+  if (PG.updateReady && PG.applyUpdate()) return;
+  PG.sfx.pick(); startLevel(ended() + 1);
+});
+const ended = () => Number($('lvlend').dataset.n) || 1;
+// after every second level she may play an "ad" for energy; nobody has to
+$('leAd').addEventListener('click', () => {
+  const next = ended() + 1;
+  showOverlay(null); G.state = 'map'; G.boardVisible = false;
+  const shown = PG.showAd(null, { reason: 'break', closeAfter: 0, reward: { label: '+2 ⚡ на наступний рівень', fn: () => store.set('polygame.bonusE', (Number(store.get('polygame.bonusE', 0)) || 0) + 2) }, onDone: () => startLevel(next) });
+  if (!shown) startLevel(next);
+});
+$('leSkip').addEventListener('click', () => {
+  const n = ended(), p = prog();
+  p.unlocked = Math.max(p.unlocked, n + 1); saveProg(p);
+  PG.log('level_skip', { n }); PG.sfx.pick(); startLevel(n + 1);
 });
 $('leRetry').addEventListener('click', () => startLevel(Number($('lvlend').dataset.n) || 1));
 $('leMap').addEventListener('click', () => openMap());
@@ -358,6 +381,17 @@ function wishSent(w) { // still in the outgoing log queue means it has not reach
   const q = store.get('polygame.logq', []);
   return !(Array.isArray(q) && q.some(e => e && e.e === 'wish' && e.at === w.t));
 }
+// Answers live in wishes.json next to the game: { "replies": [{ "t": <the wish's "at" from the log>, "text": "...", "done": true }] }
+let replies = [];
+const newReplies = () => { const seen = store.get('polygame.repliesSeen', []) || []; return replies.filter(r => !seen.includes(r.t) && wishes().some(w => w.t === r.t)); };
+function markReplies() { $('wishInfo').textContent = newReplies().length ? '💌 Є відповідь на твоє бажання!' : 'Напиши, що додати в гру'; }
+async function checkReplies() {
+  if (!wishes().length || !/^https?:$/.test(location.protocol)) return;
+  try {
+    const r = await fetch('wishes.json?v=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { const d = await r.json(); replies = Array.isArray(d.replies) ? d.replies.filter(x => x && x.t && x.text) : []; markReplies(); }
+  } catch (e) {} // offline: the answers wait for the next launch
+}
 function renderWishes() {
   const list = wishes(), ul = $('wishList');
   $('wishPast').hidden = !list.length;
@@ -367,7 +401,10 @@ function renderWishes() {
     li.textContent = w.text;
     const d = new Date(w.t);
     sm.textContent = d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) + ' · ' + (wishSent(w) ? 'надіслано ✓' : 'надішлеться, коли буде інтернет');
-    li.appendChild(sm); ul.appendChild(li);
+    li.appendChild(sm);
+    const a = replies.find(r => r.t === w.t);
+    if (a) { const p = document.createElement('p'); p.className = 'wish-reply'; p.textContent = (a.done ? '✅ ' : '💌 ') + a.text; li.appendChild(p); }
+    ul.appendChild(li);
   }
 }
 function wishInput() {
@@ -380,6 +417,7 @@ function openWish(from) {
   $('wishForm').hidden = false; $('wishDone').hidden = true;
   $('wishText').value = store.get('polygame.wishDraft', '') || '';
   wishInput(); renderWishes();
+  store.set('polygame.repliesSeen', replies.map(r => r.t)); markReplies();
   $('wish').hidden = false; PG.sfx.pop(); PG.buzz(PG.HAP.light);
   PG.log('wish_open', { from });
   setTimeout(() => $('wishText').focus(), 350);
@@ -461,6 +499,8 @@ PG.hooks.boot = () => {
   if (q.get('lvl')) { startLevel(Math.max(1, Number(q.get('lvl')) || 1)); return; }
   if (q.has('endless')) { startEndless(); return; }
   showOverlay('menu');
+  checkReplies();
+  if (PG.NEWCOMER) { store.set('polygame.update', UPDATE_KEY); store.set('polygame.news.' + NEWS_KEY, NEWS_SHOWS); } // nothing is news on the first day
   // the big pop-up only for those who never saw one; everyone else gets the short news sheet
   if (!store.get('polygame.update', '') || q.has('update')) setTimeout(showUpdate, 350);
   else setTimeout(() => maybeShowNews(q.has('news')), 350);

@@ -36,6 +36,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+const NEWCOMER = store.get('polygame.games', null) == null; // nobody has played on this phone yet
 let best = Number(store.get('polygame.best', 0)) || 0;
 // bones 🦴: earned by winning any arcade (more for stars) or a path level, spent on boosters before a hard round
 const WALLET = {
@@ -944,7 +945,7 @@ function startArcade(id, opts = {}) {
   try { goal = def.goal(level) || goal; } catch (e) { logErr(e.message, 'goal:' + id, 0, 0, e.stack); }
   let twist = '';
   try { twist = typeof def.twist === 'function' ? String(def.twist(level) || '') : ''; } catch (e) { logErr(e.message, 'twist:' + id, 0, 0, e.stack); }
-  Object.assign(AR, { bGain: 0, bought: new Set(), boostRects: [], def, level, goal, twist, sub: 'intro', t0: now, endAt: 0, resultAt: 0, from: opts.from || 'rush', onDone: opts.onDone || null, won: false, eGain: 0, sGain: 0, inst: null, startAt: 0 });
+  Object.assign(AR, { bGain: 0, bought: new Set(), boostRects: [], resultBtns: [], bestTry: 0, def, level, goal, twist, sub: 'intro', t0: now, endAt: 0, resultAt: 0, from: opts.from || 'rush', onDone: opts.onDone || null, won: false, eGain: 0, sGain: 0, inst: null, startAt: 0 });
   try { AR.inst = def.create(level, arcadeApi(def)); }
   catch (e) { logErr(e.message, 'create:' + id, 0, 0, e.stack); AR.inst = null; }
   if (!AR.inst) { AR.def = null; if (opts.onDone) opts.onDone({ won: false, broken: true }); return; }
@@ -976,13 +977,23 @@ function arcadeUpdate(dt) {
     }
   } else if (AR.sub === 'ending' && now >= AR.endAt) {
     AR.sub = 'result'; AR.resultAt = now;
-    if (AR.won) ARC.setLevel(AR.def.id, AR.level + 1);
+    // an easier round on the path must not take away the level reached in the library
+    if (AR.won) ARC.setLevel(AR.def.id, Math.max(ARC.level(AR.def.id), AR.level + 1));
+    AR.bestTry = bestTry();
     LOG.ev('arcade_end', {
       id: AR.def.id, level: AR.level, won: AR.won, from: AR.from, progress: inst.progress, goal: AR.goal.count,
       sec: Math.round((now - AR.startAt) * 10) / 10, en: AR.eGain, pts: AR.sGain, cause: inst.over && inst.over.cause || '', stats: inst.stats || null
     });
     LOG.flush();
+    if (AR.from === 'level') endArcade(); // the path has its own result card
   }
+}
+// The furthest she has got at the level she is stuck on, remembered per game.
+function bestTry() {
+  const k = 'polygame.try.' + AR.def.id, was = store.get(k, null), got = Math.min(AR.inst.progress, AR.goal.count);
+  const n = was && was.level === AR.level ? Math.max(Number(was.n) || 0, got) : got;
+  store.set(k, { level: AR.level, n });
+  return n;
 }
 function confettiIn(A) {
   for (let i = 0; i < 50; i++) parts.push({ x: rand(A.x, A.x + A.w), y: rand(A.y, A.y + A.h * 0.3), vx: rand(-50, 50), vy: rand(-60, 100), t: 0, max: rand(1, 1.8), color: pick(PAL), size: rand(2.5, 5) });
@@ -996,7 +1007,13 @@ function arcadeTap(x, y) {
   }
   if (AR.sub === 'paused') { AR.sub = 'play'; sfx.pick(); return; }
   if (AR.sub === 'play') { arcCall('tap', x, y); return; }
-  if (AR.sub === 'result' && now - AR.resultAt > 0.6) endArcade();
+  if (AR.sub === 'result' && now - AR.resultAt > 0.6) {
+    if (AR.from !== 'library') { endArcade(); return; }
+    const b = AR.resultBtns.find(r => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
+    if (!b) return;
+    sfx.pick();
+    if (b.id === 'again') startArcade(AR.def.id, { from: 'library', onDone: AR.onDone }); else endArcade();
+  }
 }
 function buyBoost(b) {
   if (AR.bought.has(b.id)) { sfx.back(); return; }
@@ -1005,7 +1022,7 @@ function buyBoost(b) {
   sfx.coin(); buzz(HAP.success); LOG.ev('boost', { id: AR.def.id, boost: b.id, level: AR.level, left: WALLET.get() });
 }
 function endArcade() {
-  const res = { won: AR.won, id: AR.def.id, level: AR.level, goal: AR.goal, eGain: AR.eGain };
+  const res = { won: AR.won, id: AR.def.id, level: AR.level, goal: AR.goal, eGain: AR.eGain, bGain: AR.bGain, stars: AR.won ? Number(AR.inst && AR.inst.stars) || 0 : 0, progress: AR.inst ? AR.inst.progress : 0 };
   const done = AR.onDone, from = AR.from;
   AR.def = null; AR.inst = null;
   if (from === 'rush') {
@@ -1087,16 +1104,16 @@ function drawArcade() {
     }
     txt('ТАПНИ, ЩОБ ПОЧАТИ', cx, cy0 + ch - 20, 13, rgba(d.accent || PAL[3], 0.6 + 0.4 * Math.sin(now * 6)), { font: FD, max: cw - 24 });
   }
-  if (AR.sub === 'result') {
+  if (AR.sub === 'result' && AR.from !== 'level') {
     const g = AR.goal, prog = Math.min(AR.inst.progress, g.count);
-    // on the level path the HUD already names the path level, so the game's own level stays out of sight
-    const onPath = AR.from === 'level';
+    const lib = AR.from === 'library';
     const rows = [[cap(g.unit), `${prog}/${g.count}`], ['Енергія', `+${AR.eGain} ⚡`], ['Очки', `+${AR.sGain}`]];
-    if (!onPath) rows.push(AR.won ? ['Наступного разу', `рівень ${AR.level + 1}`] : ['Рівень гри', String(AR.level)]);
+    if (!AR.won && AR.bestTry > prog) rows.splice(1, 0, ['Найкраще', `${AR.bestTry}/${g.count}`]);
+    if (!lib) rows.push(AR.won ? ['Наступного разу', `рівень ${AR.level + 1}`] : ['Рівень гри', String(AR.level)]);
     if (AR.won && AR.inst.stars) rows.unshift(['Зірки', '★'.repeat(AR.inst.stars) + '☆'.repeat(3 - AR.inst.stars)]);
     if (AR.bGain) rows.push(['Кісточки', `+${AR.bGain} 🦴 (всього ${WALLET.get()})`]);
-    drawPanel(AR.won ? (onPath ? 'Пройдено!' : `Рівень ${AR.level} пройдено!`) : 'Майже вийшло', d.accent || PAL[3], rows,
-      AR.resultAt, AR.from === 'rush' ? 'Тапни, щоб повернутись' : 'Тапни, щоб продовжити');
+    drawPanel(AR.won ? `Рівень ${AR.level} пройдено!` : 'Майже вийшло', d.accent || PAL[3], rows, AR.resultAt, 'Тапни, щоб повернутись',
+      lib ? [{ id: 'again', label: AR.won ? `Рівень ${ARC.level(d.id)}` : 'Ще раз' }, { id: 'back', label: 'До ігор' }] : null);
   }
 }
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -1326,9 +1343,10 @@ function drawPiece(p, ox, oy, cs, alpha, tint) {
   });
   ctx.globalAlpha = 1;
 }
-function drawPanel(title, color, rows, at, footer) {
+// btns: up to two buttons instead of the footer line; their tap areas go to AR.resultBtns
+function drawPanel(title, color, rows, at, footer, btns) {
   const A = L.arena, k = easeOutBack(clamp((now - at) / 0.35, 0, 1));
-  const w = Math.min(Math.max(A.w * 0.84, 220), A.w - 8, 300), h = 76 + rows.length * 34 + 52;
+  const w = Math.min(Math.max(A.w * 0.84, 220), A.w - 8, 300), h = 76 + rows.length * 34 + (btns ? 78 : 52);
   ctx.save(); ctx.translate(A.x + A.w / 2, A.y + A.h / 2); ctx.scale(k, k);
   ctx.shadowColor = 'rgba(39,48,63,0.18)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10;
   ctx.fillStyle = CARD; rrect(-w / 2, -h / 2, w, h, 22); ctx.fill();
@@ -1340,7 +1358,15 @@ function drawPanel(title, color, rows, at, footer) {
     txt(l, -w / 2 + pad, y, 15 * sc, SOFT, { font: FB, weight: 800, align: 'left' });
     txt(v, w / 2 - pad, y, 17 * sc, INK, { font: FD, align: 'right' });
   });
-  if (now - at > 0.6) txt(footer || 'Тапни, щоб повернутись', 0, h / 2 - 26, 13 * sc, rgba(color, 0.65 + 0.35 * Math.sin(now * 6)), { font: FB, weight: 900, max: w - 24 });
+  if (btns) {
+    const bw = (w - 32 - 10) / btns.length, bh = 48, by = h / 2 - 16 - bh, A2 = [A.x + A.w / 2, A.y + A.h / 2];
+    AR.resultBtns = btns.map((b, i) => {
+      const bx = -w / 2 + 16 + i * (bw + 10), main = i === 0;
+      ctx.fillStyle = main ? color : '#EEF1F6'; rrect(bx, by, bw, bh, 24); ctx.fill();
+      txt(b.label, bx + bw / 2, by + bh / 2 + 1, 15, main ? '#FFFFFF' : INK, { font: FD, max: bw - 16 });
+      return { id: b.id, x: A2[0] + bx, y: A2[1] + by, w: bw, h: bh };
+    });
+  } else if (now - at > 0.6) txt(footer || 'Тапни, щоб повернутись', 0, h / 2 - 26, 13 * sc, rgba(color, 0.65 + 0.35 * Math.sin(now * 6)), { font: FB, weight: 900, max: w - 24 });
   ctx.restore();
 }
 function drawVibe(x, y, on) {
@@ -1786,6 +1812,12 @@ window.addEventListener('keydown', e => {
   }
 });
 
+// A tap on the canvas can open a menu while the finger is still down; the click that follows would then land on
+// whatever button appeared under it. Clicks that began on the canvas stay on the canvas.
+let downOn = null;
+window.addEventListener('pointerdown', e => { downOn = e.target; }, true);
+window.addEventListener('click', e => { if (e.detail && downOn === cv && e.target !== cv) { e.stopPropagation(); e.preventDefault(); } }, true);
+
 /* ================= overlays ================= */
 const OVERLAYS = ['menu', 'over', 'map', 'library', 'lvlend', 'pause'];
 function showOverlay(id) { for (const o of OVERLAYS) { const el = $(o); if (el) el.hidden = o !== id; } }
@@ -1851,7 +1883,7 @@ setInterval(checkUpdate, 3 * 60 * 1000);
 window.PG = {
   get now() { return now; }, get W() { return W; }, get H() { return H; }, get ctx() { return ctx; },
   get arena() { return L.arena; }, get layout() { return L; },
-  PAL, INK, SOFT, DIM, CARD, FIELD, SPIKE, GOOD, BAD, FD, FB, REDUCED, MAX_E, BUILD,
+  PAL, INK, SOFT, DIM, CARD, FIELD, SPIKE, GOOD, BAD, FD, FB, REDUCED, MAX_E, BUILD, NEWCOMER,
   clamp, lerp, rand, randi, pick, shuffle, easeOutBack, easeOutCubic, easeInOut, rgba,
   circle, rrect, txt, dot, digit, bolt, wrapText, drawGameIcon, withCtx,
   sfx, tone, buzz, HAP, burst, floatText, shake, confetti, reward,
