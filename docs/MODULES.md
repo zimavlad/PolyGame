@@ -147,3 +147,22 @@ inst = {
 
 Make it winnable on the first or second try by most people (that is the joke of these ads: "99% fail", then it is easy),
 with a visible timer or move counter when there is a limit, and a clear win moment.
+
+## The terminal: adding a story
+
+`js/term.js` is a DOM screen with a canvas scene, not an arcade module. A story is one entry in `EPISODES`:
+
+- `tree()` returns the yard's folder tree. A thing is `F(text, { ua, art, at, h, vis, folk, note })`: `at` is in yard picture
+  pixels (720x960) in the yard and in fractions of the free area inside a spot, `vis` means it is seen before `ls`.
+- `steps` are `{ say, at, far, give, need, want, now, tip, key }`: the caption (34 characters at most), the words that appear in the tray,
+  the exact command that leads on from any folder (the hint uses it), the event that completes the step, "already so", one line
+  about what was learned, and `key: true` when reaching this step early counts for the ones before it.
+- `at()` is the folder where the step can be done: from anywhere else the caption sends her there (`far()` replaces that line).
+- A command word inside a Ukrainian line goes in `backticks`: it is drawn like a tile, in the plain font `ls` reads as «Is».
+- `hook` is the short line for the library tile (it must fit at 375 px), `teaser` the longer one for the list of stories.
+- `before(e)` changes the world after a command, `INTRO[n]` draws the theft, `finish()` holds the last beat, `end` is the card.
+
+`run(line)` executes a command and fills an event `e` (`cmd`, `listed`, `names`, `read`, `dirRead`, `ava`...); `react(e)` turns it
+into a beat on the scene. Every command must do something visible. `PG.term.debug` (`run`, `tap`, `state`, `skip`, `load`) drives
+the tests; `state().need` is always the way out. A story left half way is played back through `obey(line, false, true)` without its
+beats, so anything a later step depends on belongs in `before(e)`, not in `react(e)`.

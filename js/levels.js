@@ -274,7 +274,7 @@ function openLibrary() {
     const t = tile(d.accent || '#7765EE', d.title[0], d.title, `${d.family || 'Аркада'} · рівень ${PG.arcade.level(d.id)}`, () => { seen[d.id] = 1; store.set('polygame.played', seen); playSolo(d.id); }, d.thumb || iconFor(d), isNew && !seen[d.id]);
     (isNew ? N : A).appendChild(t);
   }
-  if (PG.term) N.prepend(tile('#231F36', '>', 'Термінал Ави', `Вчимося Linux · ${PG.term.done()}/${PG.term.total}`, () => { seen.term = 1; store.set('polygame.played', seen); PG.sfx.pick(); PG.term.open(); }, PG.term.icon(), !seen.term));
+  if (PG.term) N.prepend(tile('#231F36', '>', 'Термінал Ави', PG.term.teaser(), () => { seen.term3 = 1; store.set('polygame.played', seen); PG.sfx.pick(); PG.term.open(); }, PG.term.icon(), !seen.term3));
   for (const d of PG.ads.list()) {
     M.appendChild(tile('#F5B12E', d.title[0], d.title, d.hook || '', () => playMini(d.id)));
   }
@@ -497,6 +497,7 @@ PG.hooks.boot = () => {
   }
   if (q.get('lvl')) { startLevel(Math.max(1, Number(q.get('lvl')) || 1)); return; }
   if (q.has('endless')) { startEndless(); return; }
+  if (q.has('term') && PG.term) { showOverlay('menu'); PG.term.open(q.get('term')); return; }
   showOverlay('menu');
   checkReplies();
   if (PG.NEWCOMER) { store.set('polygame.update', UPDATE_KEY); store.set('polygame.news.' + NEWS_KEY, NEWS_SHOWS); } // nothing is news on the first day
