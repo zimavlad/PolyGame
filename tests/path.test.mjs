@@ -3,9 +3,12 @@ import { open, snap, test, run } from './lib.mjs';
 
 const state = p => p.evaluate(() => { const { G, AR } = window.__poly; return { state: G.state, n: G.lvl && G.lvl.n, sub: AR.sub, id: AR.def && AR.def.id, level: AR.level, card: !document.getElementById('lvlend').hidden, lib: !document.getElementById('library').hidden }; });
 const path = p => p.evaluate(() => JSON.parse(localStorage.getItem('polygame.path')));
+// the round starts by the game's own clock, which runs slower than ours on a busy machine
+const begin = async p => { await p.waitForFunction(() => window.__poly.AR.sub === 'intro' && PG.now >= window.__poly.G.busyUntil); await p.keyboard.press('Enter'); await p.waitForFunction(() => window.__poly.AR.sub === 'play'); };
+const shown = p => p.waitForFunction(() => window.__poly.AR.sub === 'result' && PG.now - window.__poly.AR.resultAt > 0.65);
 // start the round and end it at once, won or lost
 const finish = async (p, won, stars) => {
-  await p.waitForFunction(() => window.__poly.AR.sub === 'intro'); await p.waitForTimeout(550); await p.keyboard.press('Enter');
+  await begin(p);
   await p.waitForFunction(() => window.__poly.AR.sub === 'play');
   await p.evaluate(([won, stars]) => { const { AR } = window.__poly; if (stars) AR.inst.stars = stars; if (won) AR.inst.progress = AR.goal.count; else AR.inst.over = { won: false, cause: 'test' }; }, [won, stars]);
 };
@@ -48,14 +51,14 @@ test('goals stop growing: a far level asks no more than level 40', async () => {
 });
 test('library arcade: "Ще раз" starts the same game again, "До ігор" goes back', async () => {
   const p = await open(); await p.click('#btnLibrary'); await p.click('.tile:has-text("Stack")'); await finish(p, false);
-  await p.waitForFunction(() => window.__poly.AR.sub === 'result'); await p.waitForTimeout(700); await tapAt(p, 'again'); await p.waitForTimeout(100);
+  await shown(p); await tapAt(p, 'again'); await p.waitForTimeout(100);
   let s = await state(p); assert.equal(s.sub, 'intro'); assert.equal(s.id, 'stack');
-  await finish(p, true); await p.waitForFunction(() => window.__poly.AR.sub === 'result'); await p.waitForTimeout(700); await tapAt(p, 'back'); await p.waitForTimeout(100);
+  await finish(p, true); await shown(p); await tapAt(p, 'back'); await p.waitForTimeout(100);
   s = await state(p); assert.equal(s.lib, true); assert.deepEqual(p.errors, []);
 });
 test('the best try at a level is remembered', async () => {
   const p = await open(); await p.click('#btnLibrary'); await p.click('.tile:has-text("Stack")');
-  const lose = async n => { await p.waitForFunction(() => window.__poly.AR.sub === 'intro'); await p.waitForTimeout(550); await p.keyboard.press('Enter'); await p.evaluate(n => { const { AR } = window.__poly; AR.inst.progress = n; AR.inst.over = { won: false }; }, n); await p.waitForFunction(() => window.__poly.AR.sub === 'result'); await p.waitForTimeout(700); return p.evaluate(() => window.__poly.AR.bestTry); };
+  const lose = async n => { await begin(p); await p.evaluate(n => { const { AR } = window.__poly; AR.inst.progress = n; AR.inst.over = { won: false }; }, n); await shown(p); return p.evaluate(() => window.__poly.AR.bestTry); };
   assert.equal(await lose(4), 4); await tapAt(p, 'again'); assert.equal(await lose(2), 4);
 });
 test('a brand new player sees the menu, not news about earlier versions', async () => {
