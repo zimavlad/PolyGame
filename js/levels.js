@@ -177,8 +177,10 @@ $('leRevive').addEventListener('click', () => {
 function startEndless() {
   showOverlay(null);
   PG.newPuzzle({ mode: 'endless', seed: 'endless' });
+  PG.clearRun(); // the run before this one was given up
   PG.log('game_start', { g: G.gameNo, from: 'menu' });
 }
+function continueEndless() { showOverlay(null); if (!PG.resumeRun()) startEndless(); }
 $('again').addEventListener('click', () => { if (PG.updateReady && PG.applyUpdate()) return; startEndless(); });
 $('overMenu').addEventListener('click', () => goMenu());
 
@@ -277,7 +279,9 @@ $('libBack').addEventListener('click', () => goMenu());
 function refreshMenu() {
   const p = prog();
   $('pathInfo').textContent = `Рівень ${p.unlocked} · ★ ${totalStars(p)}`;
-  $('endlessInfo').textContent = PG.best ? `Рекорд ${PG.best}` : 'Аркада після кожних кількох ліній';
+  const run = PG.savedRun();
+  $('endlessName').textContent = run ? 'Продовжити' : 'Нескінченна гра';
+  $('endlessInfo').textContent = run ? `Нескінченна гра · рахунок ${run.score}` : PG.best ? `Рекорд ${PG.best}` : 'Аркада після кожних кількох ліній';
   $('libInfo').textContent = `${PG.arcade.size() + PG.ads.size() + (PG.term ? 1 : 0)} ігор · нові ігри з Авою`;
   const m = String(PG.BUILD).match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
   if (m) {
@@ -294,13 +298,16 @@ function goMenu() {
   showOverlay('menu');
 }
 $('btnPath').addEventListener('click', () => { PG.sfx.pick(); openMap(); });
-$('btnEndless').addEventListener('click', () => { PG.sfx.pick(); startEndless(); });
+$('btnEndless').addEventListener('click', () => { PG.sfx.pick(); continueEndless(); });
 $('btnLibrary').addEventListener('click', () => { PG.sfx.pick(); openLibrary(); });
 $('resume').addEventListener('click', () => PG.closePause());
 $('pauseMenu').addEventListener('click', () => goMenu());
 $('restart').addEventListener('click', () => {
   if (G.lvl) { startLevel(G.lvl.n); return; }
   if (G.mode === 'solo' && PG.__lastSolo) { playSolo(PG.__lastSolo); return; }
+  // a long run is not thrown away by one stray tap
+  const b = $('restart');
+  if (G.placements >= 30 && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Точно? Партія зникне'; PG.sfx.back(); return; }
   startEndless();
 });
 

@@ -605,10 +605,56 @@ function refillTray() {
   set.forEach((p, i) => { p.born = now + i * 0.07; });
   G.tray = set;
 }
+/* ================= the endless run on disk ================= */
+// iOS drops a home-screen app from memory at will, so the run and the record are stored after every move, arcade
+// round and ad, and once more when the app hides. One run at a time; a finished one is removed.
+const RUN_KEY = 'polygame.run';
+const running = () => G.mode === 'endless' && G.state !== 'over' && G.state !== 'menu' && G.placements > 0;
+function keepRecord() {
+  if (G.score <= best) return;
+  best = G.score; store.set('polygame.best', best);
+}
+function saveRun() {
+  if (!running()) return;
+  keepRecord();
+  store.set(RUN_KEY, {
+    v: 1, grid: G.grid, tray: G.tray.map(p => p && { key: p.key, color: p.color }), score: G.score, energy: G.energy,
+    rush: { meter: G.rush.meter, need: G.rush.need, count: G.rush.count, next: G.rush.next, order: G.rush.order },
+    // a run closed inside an arcade round comes back to the board, and that round is over
+    inArcade: G.state === 'arcade' || (G.state === 'paused' && pausedFrom === 'arcade'),
+    streak: G.streak, stats: G.stats, placements: G.placements, chainsUsed: G.chainsUsed,
+    best0: G.best0, cheered: G.cheered, gameNo: G.gameNo, sec: Math.round((Date.now() - G.gameT0) / 1000)
+  });
+}
+function clearRun() { store.set(RUN_KEY, null); }
+// The stored run, or null when there is none or it does not make sense.
+function savedRun() {
+  const s = store.get(RUN_KEY, null), num = v => typeof v === 'number' && isFinite(v) && v >= 0;
+  const color = v => Number.isInteger(v) && v >= 0 && v < PAL.length;
+  const ok = s && s.v === 1 && num(s.score) && num(s.energy) && s.placements > 0 && s.stats && s.rush && num(s.rush.meter) && num(s.rush.need) && num(s.rush.count)
+    && Array.isArray(s.grid) && s.grid.length === 9 && s.grid.every(r => Array.isArray(r) && r.length === 9 && r.every(v => v === -1 || color(v)))
+    && Array.isArray(s.tray) && s.tray.length === 3 && s.tray.some(Boolean) && s.tray.every(p => p === null || (p && SHAPES.some(q => q.key === p.key) && color(p.color)));
+  return ok ? s : null;
+}
+function resumeRun() {
+  const s = savedRun(); if (!s) return false;
+  newPuzzle({ mode: 'endless', seed: 'endless' });
+  Object.assign(G, {
+    grid: s.grid, tray: s.tray.map(p => p && pieceFrom(SHAPES.find(q => q.key === p.key), p.color)),
+    score: s.score, shown: s.score, energy: Math.min(MAX_E, s.energy), rush: Object.assign({ order: [] }, s.rush), streak: s.streak || 0,
+    stats: Object.assign(G.stats, s.stats), placements: s.placements, chainsUsed: s.chainsUsed || 0,
+    best0: s.best0 || 0, cheered: !!s.cheered, gameNo: s.gameNo || G.gameNo, gameT0: Date.now() - (s.sec || 0) * 1000
+  });
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) G.born[r][c] = now + (r + c) * 0.015;
+  if (s.inArcade || !ARC.get(G.rush.next)) pickNextRush();
+  LOG.ev('game_resume', { g: G.gameNo, score: G.score, places: G.placements, best });
+  after(0.5, () => { if (!rushIfReady()) checkStuck(); });
+  return true;
+}
 // An endless game left through the menu, restart or a self-update still counts for the record.
 function quitGame() {
-  if (G.mode !== 'endless' || G.state === 'over' || G.state === 'menu' || !G.placements) return;
-  if (G.score > best) { best = G.score; store.set('polygame.best', best); }
+  if (!running()) return;
+  saveRun();
   LOG.ev('game_quit', { g: G.gameNo, score: G.score, sec: Math.round((Date.now() - G.gameT0) / 1000), places: G.placements, best });
   G.placements = 0;
 }
@@ -618,7 +664,7 @@ function newPuzzle(opts) {
   Object.assign(G, {
     score: 0, shown: 0, energy: opts.energy == null ? 3 : opts.energy, rush: { meter: 0, need: 3, count: 0, next: null, order: [] }, streak: 0,
     stats: { lines: 0, boxes: 0, loops: 0, rushes: 0, chains: 0, sudoku: 0 }, placements: 0, chainsUsed: 0,
-    busyUntil: 0, pendingRush: false, toast: null, arenaVis: 0, newBest: false,
+    busyUntil: 0, pendingRush: false, toast: null, arenaVis: 0, newBest: false, best0: best, cheered: false,
     mode: opts.mode, sudoku: !!opts.sudoku, lvl: opts.lvl || null, boardVisible: true, state: 'puzzle'
   });
   seedFor(opts.seed)();
@@ -670,15 +716,24 @@ function placePiece(slot, r0, c0) {
   // sudoku: a piece whose only right spot got taken re-rolls its digits instead of dead-locking the tray
   else if (G.sudoku) G.tray.forEach(t => { if (t && !anyFit(t)) { assignDigits(t); t.born = now; } });
   if (G.mode === 'level') { if (levelCheck(true)) return; }
-  if (G.mode === 'endless' && G.rush.meter >= G.rush.need && !G.pendingRush && ARC.size()) {
-    G.pendingRush = true; G.busyUntil = now + 1.0;
-    const b = L.board;
-    addText(b.x + b.s / 2, b.y + b.s / 2, 'АРКАДА!', PAL[3], 34, 1.0, 0.25);
-    sfx.rush();
-    after(0.95, startRush);
-    return;
-  }
-  checkStuck();
+  cheerRecord(); saveRun();
+  if (!rushIfReady()) checkStuck();
+}
+// A full meter starts the next arcade round after a short announcement.
+function rushIfReady() {
+  if (G.mode !== 'endless' || G.rush.meter < G.rush.need || G.pendingRush || !ARC.size()) return false;
+  G.pendingRush = true; G.busyUntil = now + 1.0;
+  const b = L.board;
+  addText(b.x + b.s / 2, b.y + b.s / 2, 'АРКАДА!', PAL[3], 34, 1.0, 0.25);
+  sfx.rush();
+  after(0.95, startRush);
+  return true;
+}
+// The old record falling is a moment of its own, once a run.
+function cheerRecord() {
+  if (G.mode !== 'endless' || G.cheered || !G.best0 || G.score <= G.best0) return;
+  G.cheered = true;
+  toast('Новий рекорд! 🎉', 3); confetti(50); after(0.25, () => sfx.win()); buzz(HAP.success);
 }
 
 function resolveClears(groups) {
@@ -739,8 +794,8 @@ function checkStuck() {
 }
 function gameOver() {
   G.state = 'over';
-  G.newBest = G.score > best;
-  if (G.newBest) { best = G.score; store.set('polygame.best', best); }
+  G.newBest = G.score > G.best0;
+  keepRecord(); clearRun();
   $('ovScore').textContent = G.score;
   $('ovBest').textContent = best;
   $('ovNew').hidden = !G.newBest;
@@ -859,6 +914,7 @@ function endChain() {
   if (G.lvl) { goalAdd('color', targets.length, ch.color); if (ch.loop) goalAdd('loops', 1); }
   LOG.ev('chain', { g: G.gameNo, n: uniq.length, loop: ch.loop, c: ch.color, popped: targets.length, pts, en: G.energy });
   if (G.mode === 'level' && levelCheck(false)) return;
+  cheerRecord(); saveRun();
   checkStuck();
 }
 
@@ -916,6 +972,7 @@ function arcadeUpdate(dt) {
       AR.won = !!inst.over.won; AR.sub = 'ending'; AR.endAt = now + (AR.won ? 0.9 : 0.8);
       if (AR.won) { sfx.win(); buzz(HAP.success); confettiIn(A); PG.reward({ score: 100, energy: 1 }); AR.bGain = 1 + (Number(inst.stars) || 0); WALLET.add(AR.bGain); }
       else { buzz(HAP.thud); }
+      saveRun();
     }
   } else if (AR.sub === 'ending' && now >= AR.endAt) {
     AR.sub = 'result'; AR.resultAt = now;
@@ -953,7 +1010,7 @@ function endArcade() {
   AR.def = null; AR.inst = null;
   if (from === 'rush') {
     G.state = 'puzzle'; G.busyUntil = now + 0.35;
-    pickNextRush();
+    pickNextRush(); saveRun();
     // the arcade round is a natural break: sometimes an "ad" mini-game follows
     if (!maybeAd('break', { energy: 2 }, () => after(0.3, checkStuck))) after(0.4, checkStuck);
   }
@@ -972,6 +1029,7 @@ function startRush() {
   G.rush.need = Math.min(3 + G.rush.count, 7);
   if (!G.rush.next) pickNextRush();
   startArcade(G.rush.next, { from: 'rush' });
+  saveRun();
 }
 function drawArcade() {
   const A = L.arena, d = AR.def;
@@ -1121,6 +1179,7 @@ function adUpdate(dt) {
       if (AD.done.won && !AD.paid) {
         AD.paid = true;
         if (AD.reward) applyReward(AD.reward);
+        saveRun();
         sfx.win(); buzz(HAP.success); confetti(40);
       } else if (!AD.done.won) { sfx.over(); buzz(HAP.thud); }
       LOG.ev('ad_done', { id: AD.def.id, won: AD.done.won, sec: Math.round((now - AD.t0) * 10) / 10, tries: AD.tries });
@@ -1734,6 +1793,7 @@ let pausedFrom = null;
 function openPause() {
   if (G.state !== 'puzzle' && G.state !== 'arcade') return;
   pausedFrom = G.state;
+  $('restart').textContent = 'Почати заново'; $('restart').dataset.sure = '';
   if (G.state === 'arcade' && AR.sub === 'play') AR.sub = 'paused';
   G.state = 'paused'; drag = null; chain = null; activeId = null;
   $('pauseInfo').textContent = G.mode === 'level' && G.lvl ? `Рівень ${G.lvl.n}` : G.mode === 'solo' ? 'Ігротека' : 'Нескінченна гра';
@@ -1750,12 +1810,12 @@ function closePause() {
 document.addEventListener('visibilitychange', () => {
   LOG.ev('vis', { h: document.hidden ? 1 : 0, state: G.state });
   if (!document.hidden) { LOG.flush(); checkUpdate(); return; }
-  LOG.beacon();
+  saveRun(); LOG.beacon();
   try { if (AC) AC.suspend(); } catch (e) {}
   if (G.state === 'arcade' && AR.sub === 'play') AR.sub = 'paused'; // freeze in place, resume on tap
   if (activeId !== null) { activeId = null; drag = null; chain = null; }
 });
-window.addEventListener('pagehide', () => { LOG.ev('end', { sec: Math.round((Date.now() - LOG.t0) / 1000), state: G.state }); LOG.beacon(); });
+window.addEventListener('pagehide', () => { saveRun(); LOG.ev('end', { sec: Math.round((Date.now() - LOG.t0) / 1000), state: G.state }); LOG.beacon(); });
 
 /* ================= self-update for the home-screen app ================= */
 // iOS keeps a home-screen web app alive in memory and GitHub Pages caches for ~10 min,
@@ -1778,8 +1838,10 @@ async function checkUpdate() {
     const m = (await res.text()).match(/const BUILD = '(\d+)'/);
     if (!m || m[1] <= BUILD) return;
     updateReady = true; latestBuild = m[1];
-    if (['menu', 'over', 'map', 'library', 'lvlend'].includes(G.state)) applyUpdate();
-    else toast('Вийшла нова версія. Оновиться, коли вийдеш у меню', 4);
+    // never under her hands: result cards, the terminal, the news and a wish wait for the next trip to a menu
+    const sheet = ['term', 'news', 'wish', 'update'].some(id => $(id) && !$(id).hidden);
+    if (['menu', 'map', 'library'].includes(G.state)) { if (!sheet) applyUpdate(); }
+    else if (G.state === 'puzzle' || G.state === 'arcade') toast('Вийшла нова версія. Оновиться, коли вийдеш у меню', 4);
   } catch (e) {}
 }
 setTimeout(checkUpdate, 1500);
@@ -1796,7 +1858,7 @@ window.PG = {
   log: (type, data) => LOG.ev(type, data),
   arcade: ARC, ads: ADS, wallet: WALLET,
   // used by js/levels.js
-  G, store, LOG, $, showOverlay, closePause, newPuzzle, quitGame, startArcade, showAd, sudokuSolution, after, toast, refillTray,
+  G, store, LOG, $, showOverlay, closePause, newPuzzle, quitGame, startArcade, showAd, savedRun, resumeRun, clearRun, sudokuSolution, after, toast, refillTray,
   get updateReady() { return updateReady; }, applyUpdate, gameOver, levelCheck,
   hooks: {},
   get best() { return best; }
