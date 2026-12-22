@@ -43,6 +43,13 @@ for (const s of by('start')) {
   line(s.did?.slice(0, 8) || '?', `${platform(s.ua)} · ${s.vw}x${s.vh}@${s.dpr} · ${s.standalone ? 'home-screen app' : 'browser'} · vibrate:${s.vibrate ? 'yes' : 'no'} · build ${s.build}`);
 }
 
+// the journey in endless: how often something is dug up and by whom (Ava digs by herself after a long wait)
+const finds = by('find');
+if (finds.length) {
+  const n = k => finds.filter(f => f.by === k).length, wait = finds.map(f => Number(f.wait) || 0).sort((a, b) => a - b);
+  head(`Finds (${finds.length}, new ${finds.filter(f => f.nw).length})`);
+  console.log(`by a clear ${n('clear')}, by a chain ${n('chain')}, by Ava ${n('ava')}; median wait ${wait[wait.length >> 1]} moves; shelf opened ${by('shelf_open').length}`);
+}
 const games = by('game_over'), quits = by('game_quit');
 head(`Games (${by('game_start').length} started, ${games.length} finished, ${quits.length} left midway)`);
 if (games.length) {

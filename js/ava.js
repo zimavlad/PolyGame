@@ -83,7 +83,7 @@ function bone(ctx, x, y, s, ang = 0, col = '#F4EADB') {
   for (const [bx, by] of [[-8, -3], [-8, 3], [8, -3], [8, 3]]) { ctx.moveTo(bx + 3.4, by); ctx.arc(bx, by, 3.4, 0, Math.PI * 2); }
   ctx.fill(); ctx.restore();
 }
-// the shared image cache for other generated art (img/walk, img/treats, img/bolts...)
+// the shared image cache for other generated art (img/walk, img/treats, img/finds, img/bolts...)
 const sprite = path => load(path);
 // draw a sprite centred on (x, y) with the given height (width keeps the aspect); returns false while loading
 function drawSprite(ctx, path, x, y, h, o = {}) {
@@ -107,7 +107,8 @@ function drawStrip(ctx, path, n, frame, x, y, h, o = {}) {
 const ART = ['img/walk/bg_park.webp', 'img/walk/bg_beach.webp', 'img/walk/bg_yard.webp', 'img/walk/dog_big.webp', 'img/walk/dog_pug.webp',
   'img/walk/dog_dach.webp', 'img/walk/cat.webp', 'img/walk/bush.webp', 'img/walk/stone.webp', 'img/walk/puddle.webp', 'img/walk/tree.webp', 'img/walk/pigeon.webp', 'img/walk/squirrel.webp', 'img/walk/gull.webp',
   'img/bolts/nut.webp', 'img/bolts/bolt.webp', 'img/bolts/board.webp', 'img/bolts/bg.webp']
-  .concat(['biscuit', 'cookie', 'sausage', 'ball', 'chicken', 'frisbee', 'bone', 'bear', 'bed'].map(n => `img/treats/${n}.webp`));
+  .concat(['biscuit', 'cookie', 'sausage', 'ball', 'chicken', 'frisbee', 'bone', 'bear', 'bed'].map(n => `img/treats/${n}.webp`))
+  .concat(['stick', 'chestnut', 'pinecone', 'mitten', 'bell', 'shell', 'pebble', 'shovel', 'starfish', 'flipflop', 'bottle', 'carrot', 'sock', 'can', 'tennis', 'tag'].map(n => `img/finds/${n}.webp`));
 preload();
 setTimeout(() => ART.forEach(sprite), 1200);
 PG.ava = { draw, bone, preload, poses: Object.keys(META).concat(Object.keys(ANIM)) };

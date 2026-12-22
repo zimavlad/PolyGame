@@ -22,8 +22,8 @@ await new Promise(ok => server.listen(0, ok));
 export const BASE = `http://localhost:${server.address().port}`;
 
 const browser = await chromium.launch();
-export async function open(query = '', storage = {}, { size = [390, 760], fresh = false } = {}) {
-  const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true });
+export async function open(query = '', storage = {}, { size = [390, 760], fresh = false, scale = 1 } = {}) {
+  const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: scale, hasTouch: true, isMobile: true });
   await c.route(u => !u.href.startsWith(BASE), r => r.abort());
   const page = await c.newPage();
   page.setDefaultTimeout(15000);

@@ -299,9 +299,11 @@ $('libBack').addEventListener('click', () => goMenu());
 function refreshMenu() {
   const p = prog();
   $('pathInfo').textContent = `Рівень ${p.unlocked} · ★ ${totalStars(p)}`;
-  const run = PG.savedRun();
-  $('endlessName').textContent = run ? 'Продовжити' : 'Нескінченна гра';
-  $('endlessInfo').textContent = run ? `Нескінченна гра · рахунок ${run.score}` : PG.best ? `Рекорд ${PG.best}` : 'Аркада після кожних кількох ліній';
+  const run = PG.savedRun(), t = PG.trip;
+  $('endlessName').textContent = run ? 'Продовжити' : 'Подорож з Авою';
+  $('endlessInfo').textContent = run ? `Подорож з Авою · рахунок ${run.score}` : [t && t.place, t && `скарбів ${t.have()}/${t.total}`, PG.best && `рекорд ${PG.best}`].filter(Boolean).join(' · ');
+  if (t) $('shelfCount').textContent = `${t.have()}/${t.total}`;
+  $('btnShelf').hidden = !t;
   $('libInfo').textContent = `${PG.arcade.size() + PG.ads.size() + (PG.term ? 1 : 0)} ігор · нові ігри з Авою`;
   const m = String(PG.BUILD).match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
   if (m) {

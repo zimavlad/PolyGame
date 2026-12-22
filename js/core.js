@@ -242,7 +242,7 @@ const G = {
   streak: 0, stats: { lines: 0, boxes: 0, loops: 0, rushes: 0, chains: 0, sudoku: 0 },
   placements: 0, chainsUsed: 0, busyUntil: 0, pendingRush: false, toast: null,
   arenaVis: 0, shake: 0, ePulse: -9, newBest: false, sudoku: false, lvl: null,
-  boardVisible: true, lastAdAt: 0, adsShown: 0, gameNo: 0, gameT0: 0
+  boardVisible: true, bury: null, buryNext: 0, lastAdAt: 0, adsShown: 0, gameNo: 0, gameT0: 0
 };
 const parts = [], pops = [], texts = [], timers = [];
 let drag = null, chain = null, activeId = null;
@@ -414,6 +414,18 @@ function previewClears(p, r0, c0) {
   const s = new Set();
   for (const gr of groups) for (const [r, c] of gr) s.add(r * 9 + c);
   return s;
+}
+// How js/trip.js hears about the puzzle. It lives around the game, so an error in it must not stop a move, a save or a frame.
+let ctxDirty = false;
+const tripOff = new Set();
+function trip(name, ...args) {
+  const h = PG.hooks.trip;
+  if (!h || typeof h[name] !== 'function' || tripOff.has(name)) return;
+  try { h[name](...args); }
+  catch (e) {
+    logErr(e.message, 'trip.' + name, 0, 0, e.stack);
+    if (name.startsWith('draw')) { tripOff.add(name); ctxDirty = true; } // it may have left the canvas half way: start the next frame clean
+  }
 }
 function boardFill() { let n = 0; for (const row of G.grid) for (const v of row) if (v >= 0) n++; return n / 81; }
 function hasPair() {
@@ -624,7 +636,7 @@ function saveRun() {
     // a run closed inside an arcade round comes back to the board, and that round is over
     inArcade: G.state === 'arcade' || (G.state === 'paused' && pausedFrom === 'arcade'),
     streak: G.streak, stats: G.stats, placements: G.placements, chainsUsed: G.chainsUsed,
-    best0: G.best0, cheered: G.cheered, gameNo: G.gameNo, sec: Math.round((Date.now() - G.gameT0) / 1000)
+    best0: G.best0, cheered: G.cheered, bury: G.bury, buryNext: G.buryNext, gameNo: G.gameNo, sec: Math.round((Date.now() - G.gameT0) / 1000)
   });
 }
 function clearRun() { store.set(RUN_KEY, null); }
@@ -644,10 +656,12 @@ function resumeRun() {
     grid: s.grid, tray: s.tray.map(p => p && pieceFrom(SHAPES.find(q => q.key === p.key), p.color)),
     score: s.score, shown: s.score, energy: Math.min(MAX_E, s.energy), rush: Object.assign({ order: [] }, s.rush), streak: s.streak || 0,
     stats: Object.assign(G.stats, s.stats), placements: s.placements, chainsUsed: s.chainsUsed || 0,
-    best0: s.best0 || 0, cheered: !!s.cheered, gameNo: s.gameNo || G.gameNo, gameT0: Date.now() - (s.sec || 0) * 1000
+    best0: s.best0 || 0, cheered: !!s.cheered, gameNo: s.gameNo || G.gameNo, gameT0: Date.now() - (s.sec || 0) * 1000,
+    bury: null, buryNext: s.placements // the journey takes its own from the save, or starts here on an older one
   });
   for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) G.born[r][c] = now + (r + c) * 0.015;
   if (s.inArcade || !ARC.get(G.rush.next)) pickNextRush();
+  trip('resumed', s);
   LOG.ev('game_resume', { g: G.gameNo, score: G.score, places: G.placements, best });
   after(0.5, () => { if (!rushIfReady()) checkStuck(); });
   return true;
@@ -665,7 +679,7 @@ function newPuzzle(opts) {
   Object.assign(G, {
     score: 0, shown: 0, energy: opts.energy == null ? 3 : opts.energy, rush: { meter: 0, need: 3, count: 0, next: null, order: [] }, streak: 0,
     stats: { lines: 0, boxes: 0, loops: 0, rushes: 0, chains: 0, sudoku: 0 }, placements: 0, chainsUsed: 0,
-    busyUntil: 0, pendingRush: false, toast: null, arenaVis: 0, newBest: false, best0: best, cheered: false,
+    busyUntil: 0, pendingRush: false, toast: null, arenaVis: 0, newBest: false, best0: best, cheered: false, bury: null, buryNext: 0,
     mode: opts.mode, sudoku: !!opts.sudoku, lvl: opts.lvl || null, boardVisible: true, state: 'puzzle'
   });
   seedFor(opts.seed)();
@@ -679,6 +693,7 @@ function newPuzzle(opts) {
   G.gameNo = (Number(store.get('polygame.games', 0)) || 0) + 1; G.gameT0 = Date.now();
   store.set('polygame.games', G.gameNo);
   G.tray.forEach((p, i) => { p.born = now + 0.1 + i * 0.07; });
+  trip('run');
 }
 
 /* ================= effects ================= */
@@ -717,6 +732,7 @@ function placePiece(slot, r0, c0) {
   // sudoku: a piece whose only right spot got taken re-rolls its digits instead of dead-locking the tray
   else if (G.sudoku) G.tray.forEach(t => { if (t && !anyFit(t)) { assignDigits(t); t.born = now; } });
   if (G.mode === 'level') { if (levelCheck(true)) return; }
+  trip('placed');
   cheerRecord(); saveRun();
   if (!rushIfReady()) checkStuck();
 }
@@ -735,6 +751,7 @@ function cheerRecord() {
   if (G.mode !== 'endless' || G.cheered || !G.best0 || G.score <= G.best0) return;
   G.cheered = true;
   toast('Новий рекорд! 🎉', 3); confetti(50); after(0.25, () => sfx.win()); buzz(HAP.success);
+  trip('record');
 }
 
 function resolveClears(groups) {
@@ -776,6 +793,7 @@ function resolveClears(groups) {
     rows: groups.filter(g => g.t === 'r').length, cols: groups.filter(g => g.t === 'c').length, boxes: nb
   });
   shake(Math.min(12, 3 + k * 3));
+  trip('cleared', cells, { k, streak, mono });
 }
 
 function checkStuck() {
@@ -784,7 +802,7 @@ function checkStuck() {
   if (!ps.length) return;
   if (ps.some(anyFit)) { if (G.toast && G.toast.stuck) G.toast = null; return; }
   if (G.energy > 0 && hasPair()) {
-    if (!(G.toast && G.toast.stuck && now < G.toast.until)) LOG.ev('stuck', { g: G.gameNo, en: G.energy, fill: Math.round(boardFill() * 100) / 100 });
+    if (!(G.toast && G.toast.stuck && now < G.toast.until)) { LOG.ev('stuck', { g: G.gameNo, en: G.energy, fill: Math.round(boardFill() * 100) / 100 }); trip('stuck'); }
     toast(G.sudoku ? 'За правилом судоку фігури не влазять. Лопни точки за ⚡' : 'Фігури не влазять. Лопни точки за ⚡', 5); G.toast.stuck = true; return;
   }
   G.busyUntil = now + 99;
@@ -915,6 +933,7 @@ function endChain() {
   if (G.lvl) { goalAdd('color', targets.length, ch.color); if (ch.loop) goalAdd('loops', 1); }
   LOG.ev('chain', { g: G.gameNo, n: uniq.length, loop: ch.loop, c: ch.color, popped: targets.length, pts, en: G.energy });
   if (G.mode === 'level' && levelCheck(false)) return;
+  trip('cleared', new Set(targets.map(([r, c]) => r * 9 + c)), { chain: true });
   cheerRecord(); saveRun();
   checkStuck();
 }
@@ -1427,6 +1446,7 @@ function drawBoard() {
   const pulse = 0.5 + 0.5 * Math.sin(now * 10);
   const loopColor = chain && chain.loop ? chain.color : -1;
   const clashSet = drag && drag.bad ? new Set(drag.bad.clash.map(([r, c]) => r * 9 + c)) : null;
+  trip('drawUnder');
   for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
     const [x, y] = cellCenter(r, c), v = G.grid[r][c];
     if (v < 0) { ctx.fillStyle = DIM; circle(x, y, cs * 0.07); ctx.fill(); continue; }
@@ -1439,6 +1459,7 @@ function drawBoard() {
     digit(x, y, rad, G.dig[r][c]);
     if (clashSet && clashSet.has(r * 9 + c)) { ctx.strokeStyle = rgba(BAD, 0.6 + 0.4 * pulse); ctx.lineWidth = 3; circle(x, y, cs * 0.44); ctx.stroke(); }
   }
+  trip('drawOver');
   if (drag && (drag.snap || drag.bad)) {
     const p = drag.piece, at = drag.snap || drag.bad, bad = !drag.snap;
     ctx.globalAlpha = bad ? 0.55 : prev ? 0.8 : 0.38;
@@ -1482,7 +1503,7 @@ function drawTray() {
       cx = lerp(p.ret.x, cx, q); cy = lerp(p.ret.y, cy, q); pcs = lerp(p.ret.cs, cs, q);
     }
     ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
-    drawPiece(p, -p.w * pcs / 2, -p.h * pcs / 2, pcs, fits ? 1 : 0.28);
+    drawPiece(p, -p.w * pcs / 2, -p.h * pcs / 2, pcs, fits ? 1 : G.mode === 'endless' ? 0.42 : 0.28); // over the scenery a faint piece needs a little more
     ctx.restore();
   }
 }
@@ -1687,14 +1708,16 @@ function update(dt) {
   }
 }
 function render() {
+  if (ctxDirty) { ctxDirty = false; cv.width = cv.width; } // resets the whole canvas state
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.fillStyle = FIELD; ctx.fillRect(0, 0, W, H);
+  trip('drawBack');
   ctx.save();
   if (G.shake > 0.3) ctx.translate((Math.random() * 2 - 1) * G.shake, (Math.random() * 2 - 1) * G.shake);
-  if (G.boardVisible) { drawBoard(); drawTray(); drawPops(); }
+  if (G.boardVisible) { drawBoard(); trip('drawAva'); drawTray(); drawPops(); }
   drawArena();
   const ad = G.state === 'ad';
-  if (!ad) { drawParticles(); drawTexts(); }
+  if (!ad) { drawParticles(); drawTexts(); trip('drawFx'); }
   ctx.restore();
   if (G.state !== 'menu') drawHUD();
   if (G.boardVisible && G.state === 'puzzle') drawLevelIntro();
@@ -1736,6 +1759,7 @@ function frame(ms) {
 function pt(e) { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
 cv.addEventListener('pointerdown', e => {
   e.preventDefault();
+  trip('touch');
   audioInit();
   const { x, y } = pt(e);
   if (G.state === 'ad') { adPointer('down', x, y); activeId = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (_) {} return; }
@@ -1820,7 +1844,7 @@ window.addEventListener('pointerdown', e => { downOn = e.target; }, true);
 window.addEventListener('click', e => { if (e.detail && downOn === cv && e.target !== cv) { e.stopPropagation(); e.preventDefault(); } }, true);
 
 /* ================= overlays ================= */
-const OVERLAYS = ['menu', 'over', 'map', 'library', 'lvlend', 'pause'];
+const OVERLAYS = ['menu', 'over', 'map', 'library', 'lvlend', 'pause', 'shelf'];
 function showOverlay(id) { for (const o of OVERLAYS) { const el = $(o); if (el) el.hidden = o !== id; } }
 let pausedFrom = null;
 function openPause() {
@@ -1829,7 +1853,10 @@ function openPause() {
   $('restart').textContent = 'Почати заново'; $('restart').dataset.sure = '';
   if (G.state === 'arcade' && AR.sub === 'play') AR.sub = 'paused';
   G.state = 'paused'; drag = null; chain = null; activeId = null;
-  $('pauseInfo').textContent = G.mode === 'level' && G.lvl ? `Рівень ${G.lvl.n}` : G.mode === 'solo' ? 'Ігротека' : 'Нескінченна гра';
+  $('pauseInfo').textContent = G.mode === 'level' && G.lvl ? `Рівень ${G.lvl.n}` : G.mode === 'solo' ? 'Ігротека' : 'Подорож з Авою';
+  const place = G.mode === 'endless' && PG.trip ? PG.trip.place : '';
+  $('pausePlace').hidden = $('pauseShelf').hidden = !place;
+  if (place) { $('pausePlace').textContent = `${place} · рахунок ${G.score}`; $('pauseShelfInfo').textContent = `зібрано ${PG.trip.have()} з ${PG.trip.total}`; }
   showOverlay('pause');
 }
 function closePause() {
@@ -1893,6 +1920,7 @@ window.PG = {
   // used by js/levels.js
   G, store, LOG, $, showOverlay, closePause, newPuzzle, quitGame, startArcade, showAd, savedRun, resumeRun, clearRun, sudokuSolution, after, toast, refillTray,
   get updateReady() { return updateReady; }, applyUpdate, gameOver, levelCheck,
+  cellCenter, boardFill, groupFill, saveRun, // used by js/trip.js
   hooks: {},
   get best() { return best; }
 };

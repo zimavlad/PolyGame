@@ -50,6 +50,22 @@ Everything draws on one canvas already scaled for the device pixel ratio: use CS
 | `PG.reward({energy, score, x, y})` | pays the player; with x/y it also pops "+1 ⚡". Returns energy actually gained |
 | `PG.log(type, data)` | telemetry event (use sparingly; the host already logs start/end) |
 
+## The journey around the endless puzzle
+
+"Подорож з Авою" lives in `js/trip.js`: the washed picture of the current place behind the board, Ava under the tray, one buried
+thing on the board at a time and the shelf "Скарби Ави". It only watches the puzzle: score, energy, pieces, the arcade meter and
+the record do not depend on it, and it draws its own random numbers so the deal stays the same.
+
+- `js/core.js` calls `PG.hooks.trip.<name>()` through `trip(name, ...)`, which catches errors: `run` (a board is ready), `resumed(save)`,
+  `placed`, `cleared(cells, {k, streak, mono} | {chain})`, `record`, `stuck`, `touch`, and the drawing hooks `drawBack`, `drawUnder`,
+  `drawOver`, `drawAva`, `drawFx`. A drawing hook that throws is switched off until the next launch.
+- The run save (`polygame.run`) has two optional fields, `bury` and `buryNext`; a save without them resumes and gets a new thing at once.
+  The place and the shelf are in `polygame.trip`: `{v:1, stage, stageDigs, sinceNew, legs, found:{id: count}}`.
+- `FINDS` (24, eight per place, in the order they turn up) and `PLACES` are at the top of the file; art is `img/finds/<id>.webp` and
+  `img/treats/<id>.webp`. The pace knobs are `need(n)` (digs per new thing) and the 16 moves after which Ava digs by herself.
+- The journey's own clock stands still in an arcade round, an ad or a pause, so a find that starts a round is shown after it.
+- Log events: `find {id, nw, by, wait, stage}`, `trip_stage {stage, legs}`, `shelf_open {from, have}`. `window.__poly.trip` is for tests.
+
 ## Arcade game contract
 
 ```js
