@@ -28,7 +28,7 @@
   const spec = L => ({
     goal: Math.min(300 + (L - 1) * 60, 800),
     speed: Math.min(0.44 * Math.pow(1.08, L - 1), 0.9),
-    bush: L >= 2, branch: L >= 2, dog: L >= 3, dj: L >= 3, gull: L >= 4, cat: L >= 5, doubleP: L >= 6,
+    hop: L === 1, bush: L >= 2, branch: L >= 2, dog: L >= 3, dj: L >= 3, gull: L >= 4, cat: L >= 5, doubleP: L >= 6,
     beach: L >= 4 && L % 2 === 0, softPuddles: L <= 2, dense: Math.min(1.45, 1 + (L - 1) * 0.06) // gaps shrink with level
   });
 
@@ -41,7 +41,7 @@
     howto: ['Тап — стрибок. Проведи вниз — Ава пригнеться', 'Інша собака? Тримай палець, Ава підкрадеться'],
     boosts: [{ id: 'heart', icon: '❤️', name: '+1 серце', price: 2 }, { id: 'zoom', icon: '🌈', name: 'Зумі на старті', price: 3 }],
     goal: lv => ({ count: spec(lv).goal, unit: 'метрів' }),
-    twist: lv => ({ 1: 'Голуби, калюжі й смаколики', 2: 'Нове: гілки. Проведи пальцем униз', 3: 'Нове: собаки й подвійний стрибок', 4: 'Нове: пляж і чайки', 5: 'Нове: коти на доріжці', 6: 'Подвійні калюжі, ще швидше' }[lv] || 'Швидше й довше'),
+    twist: lv => ({ 1: 'Стрибай через кущики', 2: 'Нове: гілки. Проведи пальцем униз', 3: 'Нове: собаки й подвійний стрибок', 4: 'Нове: пляж і чайки', 5: 'Нове: коти на доріжці', 6: 'Подвійні калюжі, ще швидше' }[lv] || 'Швидше й довше'),
     icon(ctx, x, y, r) { if (!PG.ava.draw(ctx, x, y + r * 0.55, r * 1.3, { pose: 'run', t: PG.now, shadow: false })) { ctx.fillStyle = ACCENT; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.fill(); } },
     create(level) {
       const L = level, F = spec(L);
@@ -50,7 +50,7 @@
       const s = {
         t: 0, scroll: 0, speed: F.speed, y: 0, vy: 0, jumps: 0, objs: [], gap: 1.0, hearts: 3, maxHearts: 3, hurtT: -9, hurtUntil: 0,
         creep: false, down: null, pending: null, duckUntil: 0, started: false, fx: [], combo: 0, best: 0, treats: 0, seen: 0,
-        magnetUntil: 0, zoomUntil: 0, slowUntil: 0, spawns: 0, chase: null, ball: null, banner: null, tutBranch: true, events: 0, buffer: -9
+        magnetUntil: 0, zoomUntil: 0, slowUntil: 0, spawns: 0, chase: null, ball: null, banner: null, tutBranch: true, tutHop: true, hops: 0, hopAt: 0, events: 0, buffer: -9
       };
       const inst = { progress: 0, over: null, stats: { level: L, jumps: 0, ducks: 0, hits: 0, sneaks: 0, squirrels: 0, balls: 0, zooms: 0 } };
       inst._s = s; // for automated checks
@@ -70,6 +70,10 @@
           s.objs.push({ type: 'zoom', x, alt: 0.2, w: 0.07 }); s.gap = 0.5; return;
         }
         if (s.spawns % 7 === 0) { s.objs.push({ type: s.hearts < s.maxHearts && L >= 2 && Math.random() < 0.5 ? 'heart' : 'magnet', x, alt: 0.2, w: 0.06 }); s.gap = 0.45; return; }
+        if (F.hop && s.hops < 5 && s.scroll * MPW >= s.hopAt) { // level 1: up to five low bushes, each on its own, so that standing by is not enough
+          s.objs.push({ type: 'bush', x: x + 0.15, w: 0.08, h: 0.07 }); s.objs.push({ type: 'treat', x: x + 0.15, alt: 0.26, k: pick(TREATS) });
+          s.hops++; s.hopAt = s.scroll * MPW + 24; s.gap = 0.9; return;
+        }
         if (F.dog && r < 0.14) {
           if (!clearAhead) { s.gap = 0.25; return; } // a dog only comes on a clear stretch, so holding there always means "sneak"
           const d = pick(DOGS); s.objs.push({ type: 'dog', x, w: d.w, h: d.h, img: d.img, walk: 0.1 + Math.random() * 0.05 }); s.gap = 1.15; return;
@@ -223,6 +227,7 @@
           }
           s.objs = s.objs.filter(o => o.x > -0.5 && !(o.got && o.type !== 'dog') && (o.alt || 0) < 1.3);
           if (s.tutBranch && s.objs.some(o => o.type === 'branch' && o.x - FX < 0.75 && o.x > FX)) { say('Гілка! Проведи пальцем униз', '#27303F'); s.tutBranch = false; }
+          if (F.hop && s.tutHop && s.objs.some(o => o.type === 'bush' && o.x < 1)) { say('Кущик! Тапни, щоб стрибнути', '#27303F'); s.tutHop = false; }
         },
         win() {
           s.objs = s.objs.filter(o => o.type === 'treat');
@@ -312,6 +317,8 @@
             PG.drawSprite(ctx, 'img/treats/ball.webp', bx, by, A.w * 0.075, { rot: s.t * 8 });
             if (s.ball.x > FX - 0.3 && s.ball.x < FX) txt('СТРИБАЙ!', A.x + A.w / 2, A.y + A.h * 0.37 + 14, 20, rgba('#1E9E86', 0.6 + 0.4 * Math.sin(s.t * 14)), { font: FD });
           }
+          // level 1 says when to jump: the word comes up while a tap still clears the bush
+          if (F.hop && !s.chase && !s.ball && !inst.over && s.y <= 0.001 && s.objs.some(o => o.type === 'bush' && !o.hit && o.x > FX + 0.04 && o.x < FX + 0.38)) txt('СТРИБАЙ!', A.x + A.w / 2, A.y + A.h * 0.37 + 14, 20, rgba('#1E9E86', 0.75 + 0.25 * Math.sin(s.t * 14)), { font: FD });
           // Ava
           const hurting = s.t - s.hurtT < 0.7, blink = s.t < s.hurtUntil && !hurting && Math.floor(s.t * 12) % 2 === 0;
           const ducking = (s.creep || s.t < s.duckUntil) && s.y <= 0.02;

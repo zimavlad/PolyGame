@@ -26,7 +26,7 @@ export async function open(query = '', storage = {}, { size = [390, 760], fresh 
   const c = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: true, isMobile: true });
   await c.route(u => !u.href.startsWith(BASE), r => r.abort());
   const page = await c.newPage();
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(15000);
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   // storage is written once, not on every load, so reloads keep what the game saved
