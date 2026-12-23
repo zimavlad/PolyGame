@@ -33,7 +33,7 @@ async function tapLine(p, line) {
 const typed = async (p, lines) => { let s; for (const l of lines) s = await type(p, l); return s; };
 const EP1 = ['ava wake', 'ls', 'cd bush', 'cd ..', 'cd flowers', 'ls'];
 const EP2 = ['ava sniff', 'cd sandbox', 'ls', 'ls -a', 'ava dig'];
-const EP3 = ['ls', 'cat note.txt', 'cd flowers', 'ls -a', 'cat .murchyk'];
+const EP3 = ['ls', 'cat note.txt', 'cd flowers', 'ls -a', 'cat .mira'];
 const clean = p => assert.deepEqual(p.errors, [], 'page errors');
 
 test('the first screen is a yard and one green button: one tap wakes Ava', async () => {
@@ -61,10 +61,10 @@ test('episode 1: whichever two folders she picks, the first is a gag and the sec
   for (const a of spots) for (const b of spots) if (a !== b) {
     await p.evaluate(() => window.PG.term.debug.load(1));
     await typed(p, ['ava wake', 'ls', 'cd ' + a]);
-    let s = await type(p, 'ls'); assert.ok(!s.names.includes('murchyk'), `the cat is in ${a} at once`);
+    let s = await type(p, 'ls'); assert.ok(!s.names.includes('mira'), `the cat is in ${a} at once`);
     s = await type(p, 'cd ..'); s = await type(p, 'cd ' + a); assert.equal(s.won, false); await type(p, 'cd ..'); // the same place again
     await type(p, 'cd ' + b); s = await type(p, 'ls');
-    assert.deepEqual(s.out[0], 'bone  murchyk'); assert.equal(s.won, true, `${a} then ${b}`);
+    assert.deepEqual(s.out[0], 'bone  mira'); assert.equal(s.won, true, `${a} then ${b}`);
   }
   clean(p);
 });
@@ -73,7 +73,7 @@ test('the outputs are the ones a real shell prints', async () => {
   const sh = c => { try { return execFileSync('bash', ['-c', `cd ${dir}/yard; ${c}`], { env: { ...process.env, LC_ALL: 'C', HOME: dir }, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); } catch (e) { return e.stderr.toString().trim().replace(/^bash: line \d+: /, ''); } };
   try {
     for (const d of ['yard/bush', 'yard/flowers', 'yard/sandbox']) fs.mkdirSync(path.join(dir, d), { recursive: true });
-    for (const f of ['bed', 'note.txt', 'sandbox/.ball', 'sandbox/.murchyk']) fs.writeFileSync(path.join(dir, 'yard', f), '');
+    for (const f of ['bed', 'note.txt', 'sandbox/.ball', 'sandbox/.mira']) fs.writeFileSync(path.join(dir, 'yard', f), '');
     const p = await boot(DONE(2)), cols = s => s.split('\n').join('  ');
     let s = await type(p, 'ls'); assert.equal(s.out[0], cols(sh('ls')));
     s = await type(p, 'cat flowers'); assert.equal(s.out[0], sh('cat flowers'));
@@ -109,7 +109,7 @@ test('a name can be tapped only after ls has shown it, a hidden one only after l
   await p.touchscreen.tap(box.x + at.x, box.y + at.y); assert.deepEqual((await st(p)).line, ['cd', 'flowers']);
   await p.evaluate(() => window.PG.term.debug.load(2)); await typed(p, ['cd sandbox', 'ls']);
   assert.ok(!(await st(p)).known.some(n => n[0] === '.'));
-  s = await type(p, 'ls -a'); assert.ok(s.known.includes('.murchyk') && s.known.includes('.ball')); clean(p);
+  s = await type(p, 'ls -a'); assert.ok(s.known.includes('.mira') && s.known.includes('.ball')); clean(p);
 });
 test('words come off the line by tapping them or with the backspace', async () => {
   const p = await boot(DONE(1)); await ready(p).catch(() => {}); await skip(p);
@@ -146,7 +146,7 @@ test('from any step, a storm of random commands still leaves a way out: the hint
   const bad = await p.evaluate(() => {
     const d = window.PG.term.debug, out = [];
     let seed = 7; const rnd = n => { seed = (seed * 16807) % 2147483647; return seed % n; };
-    const words = ['ls', 'ls -a', 'cd', 'cd ..', 'cd bush', 'cd flowers', 'cd sandbox', 'cd yard', 'cd ~', 'cd bed', 'cat bed', 'cat note.txt', 'cat note2.txt', 'cat flowers', 'ls bush', 'ls ..', 'pwd', 'ava sniff', 'ava dig', 'ava bark -n 2', 'ava sleep', 'ava wake', 'cat', 'help', 'cd /', 'rm bed', 'cat murchyk', 'whatever'];
+    const words = ['ls', 'ls -a', 'cd', 'cd ..', 'cd bush', 'cd flowers', 'cd sandbox', 'cd yard', 'cd ~', 'cd bed', 'cat bed', 'cat note.txt', 'cat note2.txt', 'cat flowers', 'ls bush', 'ls ..', 'pwd', 'ava sniff', 'ava dig', 'ava bark -n 2', 'ava sleep', 'ava wake', 'cat', 'help', 'cd /', 'rm bed', 'cat mira', 'whatever'];
     const go = l => { d.skip(); d.run(l); d.skip(); };
     for (let ep = 1; ep <= 3; ep++) for (let start = 0; start < 7; start++) {
       d.load(ep); d.skip();
@@ -218,7 +218,7 @@ test('the buttons of an end card stand still while it appears, so an early tap c
 });
 test('it opens from the library tile, from the news and from a ?term link, and the back arrow returns', async () => {
   let p = await open(); await p.click('#btnLibrary');
-  const t = p.locator('#libNew .tile', { hasText: 'Термінал Ави' }); assert.match(await t.innerText(), /Мурчик|НОВЕ/); await t.tap();
+  const t = p.locator('#libNew .tile', { hasText: 'Термінал Ави' }); assert.match(await t.innerText(), /Міра|НОВЕ/); await t.tap();
   assert.equal(await p.locator('#term').isVisible(), true); await touch(p, '#termBack'); assert.equal(await p.locator('#term').isVisible(), false); assert.equal(await p.locator('#library').isVisible(), true); clean(p);
   p = await open('news=term'); await p.waitForSelector('#news[data-ready="1"]'); await p.waitForSelector('#newsTerm', { state: 'visible' }); await p.tap('#newsTerm'); assert.equal(await p.locator('#term').isVisible(), true); clean(p);
   p = await open('term=2'); assert.equal((await st(p)).ep, 2); clean(p);
@@ -287,7 +287,7 @@ test('a bare cd waits for a place; far from the yard the caption and a glowing t
 });
 test('the ears in the sand lead to ls -a, not in a circle', async () => {
   const p = await boot(DONE(1)); await typed(p, ['cd sandbox']); await ready(p); const box = await p.locator('#termWorld').boundingBox();
-  const ears = async () => { const at = await p.evaluate(() => window.PG.term.debug.at('.murchyk')); await p.touchscreen.tap(box.x + at.x, box.y + at.y); };
+  const ears = async () => { const at = await p.evaluate(() => window.PG.term.debug.at('.mira')); await p.touchscreen.tap(box.x + at.x, box.y + at.y); };
   await ears(); let s = await st(p); assert.deepEqual(s.line, []); assert.equal(await p.locator('#termRow1 [data-w="ls"].glow').count(), 1);
   await type(p, 'ls'); await ready(p); await ears(); s = await st(p); assert.deepEqual(s.line, ['ls']); assert.equal(await p.locator('#termRow2 [data-w="-a"].new, #termRow2 [data-w="-a"].glow').count(), 1);
   await tile(p, '-a'); await touch(p, '#termEnter'); assert.equal((await st(p)).last, 'ls -a'); clean(p);
@@ -353,7 +353,7 @@ test('steps she jumps over still give their tiles, and no tip is shown for what 
 });
 test('looking into the dark place from outside finds the cat, and the caption sends her there', async () => {
   const p = await boot(); await typed(p, ['ava wake', 'ls', 'cd flowers', 'cd ..', 'cd bush', 'cd ..']); await goal(p, /у кущі! Туди/);
-  let s = await type(p, 'ls bush'); assert.equal(s.out[0], 'bone  murchyk'); await goal(p, /Він у кущі! Туди/); assert.equal(s.won, false); s = await typed(p, ['cd bush', 'ls']); assert.equal(s.won, true); clean(p);
+  let s = await type(p, 'ls bush'); assert.equal(s.out[0], 'bone  mira'); await goal(p, /Вона у кущі! Туди/); assert.equal(s.won, false); s = await typed(p, ['cd bush', 'ls']); assert.equal(s.won, true); clean(p);
 });
 test('a suggestion runs when it is tapped, only rm and mv wait for the button', async () => {
   const p = await boot(DONE(1)); await skip(p); await touch(p, '#termKb'); await p.keyboard.type('cs'); await p.keyboard.press('Enter');
@@ -368,8 +368,8 @@ test('the bulb shows the way with the nose, and the line itself when there is no
   const p = await boot(DONE(2)); await typed(p, ['ava sniff', 'ls']); await ready(p); await touch(p, '#termHint'); assert.deepEqual((await st(p)).ghost, ['cat', 'note.txt']); clean(p);
 });
 test('episode 3 ends with reading the cat himself, five commands from the start', async () => {
-  const p = await boot(DONE(2)); let s = await typed(p, EP3.slice(0, 4)); assert.equal(s.won, false); assert.ok(s.known.includes('.murchyk'));
-  s = await type(p, 'cat .murchyk'); assert.equal(s.won, true); assert.match(s.out.join(' '), /Я не файл/); clean(p);
+  const p = await boot(DONE(2)); let s = await typed(p, EP3.slice(0, 4)); assert.equal(s.won, false); assert.ok(s.known.includes('.mira'));
+  s = await type(p, 'cat .mira'); assert.equal(s.won, true); assert.match(s.out.join(' '), /Я не файл/); clean(p);
 });
 test('command words look like tiles in the hints, not like the letters Is', async () => {
   const p = await boot(); await typed(p, ['ava wake', 'ls']); assert.equal(await p.locator('#termOut .tr code').first().innerText(), 'ls'); assert.ok(!(await p.locator('#termOut').innerText()).includes('`')); clean(p);

@@ -41,7 +41,7 @@
     howto: ['Тап — стрибок. Проведи вниз — Ава пригнеться', 'Інша собака? Тримай палець, Ава підкрадеться'],
     boosts: [{ id: 'heart', icon: '❤️', name: '+1 серце', price: 2 }, { id: 'zoom', icon: '🌈', name: 'Зумі на старті', price: 3 }],
     goal: lv => ({ count: spec(lv).goal, unit: 'метрів' }),
-    twist: lv => ({ 1: 'Стрибай через кущики', 2: 'Нове: гілки. Проведи пальцем униз', 3: 'Нове: собаки й подвійний стрибок', 4: 'Нове: пляж і чайки', 5: 'Нове: коти на доріжці', 6: 'Подвійні калюжі, ще швидше' }[lv] || 'Швидше й довше'),
+    twist: lv => ({ 1: 'Стрибай через кущики', 2: 'Нове: гілки. Проведи пальцем униз', 3: 'Нове: собаки й подвійний стрибок', 4: 'Нове: пляж і чайки', 5: 'Нове: Міра на доріжці', 6: 'Подвійні калюжі, ще швидше' }[lv] || 'Швидше й довше'),
     icon(ctx, x, y, r) { if (!PG.ava.draw(ctx, x, y + r * 0.55, r * 1.3, { pose: 'run', t: PG.now, shadow: false })) { ctx.fillStyle = ACCENT; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, Math.PI * 2); ctx.fill(); } },
     create(level) {
       const L = level, F = spec(L);
@@ -112,7 +112,7 @@
       function hurt(cause, A) {
         if (s.t < s.hurtUntil || zoom()) return;
         s.hearts--; s.hurtT = s.t; s.hurtUntil = s.t + 1.3; inst.stats.hits++; s.combo = 0;
-        PG.sfx.hit(); PG.buzz(PG.HAP.thud); PG.shake(5);
+        PG.sfx.hit(); if (cause === 'cat') PG.sound.play('hiss', 0.35); PG.buzz(PG.HAP.thud); PG.shake(5);
         const ax = A.x + FX * A.w, ay = A.y + GY * A.h;
         PG.floatText(ax, ay - A.h * 0.25, { dog: 'Гав! Гав!', cat: 'Шшш!', puddle: 'Хлюп!', branch: 'Бум!', gull: 'Ой, чайка!' }[cause] || 'Ой!', '#27303F', 20);
         if (cause === 'puddle') PG.burst(ax, ay, '#5BB2E4', 14, 200);
@@ -212,7 +212,7 @@
               else if (F.softPuddles) { s.slowUntil = s.t + 0.7; s.combo = 0; PG.floatText(ax, ay - A.h * 0.25, 'Хлюп!', '#3E9BF0', 20); PG.burst(ax, ay, '#5BB2E4', 14, 200); PG.sfx.back(); }
               else hurt('puddle', A);
             }
-            else if ((o.type === 'bush' || o.type === 'cat') && overlap && s.y < o.h * 0.7 && !o.hit) { o.hit = true; if (zoom()) { o.smash = s.t; PG.burst(A.x + o.x * A.w, ay - 20, o.type === 'cat' ? '#9AA3B5' : '#4FA83A', 18, 240); } else hurt(o.type, A); }
+            else if ((o.type === 'bush' || o.type === 'cat') && overlap && s.y < o.h * 0.7 && !o.hit) { o.hit = true; if (zoom()) { o.smash = s.t; PG.burst(A.x + o.x * A.w, ay - 20, o.type === 'cat' ? '#4A4152' : '#4FA83A', 18, 240); } else hurt(o.type, A); }
             else if ((o.type === 'branch' || o.type === 'gull') && overlap && !o.hit && !o.ok) {
               const over = o.type === 'gull' && s.y > flyClear;
               if (low || over) { o.ok = true; PG.reward({ score: 15, x: ax, y: ay - A.h * 0.2 }); PG.floatText(ax, ay - A.h * 0.28, over ? 'Перестрибнула!' : 'Пригнулась!', '#1E9E86', 16); }
@@ -265,8 +265,8 @@
             if (o.type === 'puddle') PG.drawSprite(ctx, 'img/walk/puddle.webp', ox, gy + 4, o.w * A.w * 1.5 * 89 / 400, { ay: 0.55 });
             else if (o.type === 'bush') { if (!o.smash) PG.drawSprite(ctx, o.stone ? 'img/walk/stone.webp' : 'img/walk/bush.webp', ox, gy + 6, o.h * A.h * 1.45, { ay: 1 }); }
             else if (o.type === 'cat') {
-              if (o.smash) { const k = s.t - o.smash; PG.drawSprite(ctx, 'img/walk/cat.webp', ox + k * 300, gy - k * 500 + k * k * 600, o.h * A.h * 1.25, { ay: 1, rot: k * 8 }); }
-              else PG.drawSprite(ctx, 'img/walk/cat.webp', ox, gy + 3, o.h * A.h * 1.25, { ay: 1 });
+              if (o.smash) { const k = s.t - o.smash; PG.drawSprite(ctx, 'img/mira/hiss.webp', ox + k * 300, gy - k * 500 + k * k * 600, o.h * A.h * 1.25, { ay: 1, rot: k * 8 }); }
+              else PG.drawSprite(ctx, 'img/mira/hiss.webp', ox, gy + 3, o.h * A.h * 1.25, { ay: 1 });
             }
             else if (o.type === 'branch') {
               // a tree by the path with one low branch over it: the leaves end just above a ducking Ava (0.98 of her length)

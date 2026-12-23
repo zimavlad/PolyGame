@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/json' };
+const TYPES = { '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.mp3': 'audio/mpeg', '.json': 'application/json', '.webmanifest': 'application/json' };
 // a returning player: no pop-ups in the way
 const NEWS = fs.readFileSync(path.join(ROOT, 'js/levels.js'), 'utf8').match(/NEWS_KEY = '([^']+)'/)[1];
 const SEEN = { 'polygame.update': '"seen"', ['polygame.news.' + NEWS]: '99' };

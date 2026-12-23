@@ -1,5 +1,5 @@
 // Термінал Ави: a remote control for a living yard that happens to speak real Linux.
-// The cat Мурчик steals things; Polina sends Ava after him with true shell commands put together from big word tiles.
+// The cat Міра steals things; Polina sends Ava after her with true shell commands put together from big word tiles.
 // The top of the screen is the scene (a canvas): the yard is the folder ~/yard, the bush, the flower bed and the sandbox
 // are folders in it, and things get their names only after `ls`, as in a real terminal. The bottom is the terminal: the
 // last command with its output, the command line made of tiles, a tray of words and one big green button.
@@ -22,7 +22,7 @@ const F = (text, o = {}) => ({ dir: false, text, ...o });
 const note = (text, o) => F(text + '\n— М.', { note: true, ...o });
 const squirrel = () => F('Білка. Дуже зайнята.', { ua: 'білка', folk: 'squirrel', at: [0.8, 0.44], h: 74, vis: true });
 const pigeon = o => F('Курли.', { ua: 'голуб', folk: 'pigeon', at: [0.79, 0.9], h: 74, vis: true, ...o });
-const murchyk = o => note('Мяу. Я не файл.\nЯ особистість.', { ua: 'Мурчик', cat: true, at: [0.75, 0.95], h: 118, ...o });
+const mira = o => note('Мяу. Я не файл.\nЯ особистість.', { ua: 'Міра', cat: true, at: [0.75, 0.95], h: 118, ...o });
 const yard = o => ({ bush: D(), flowers: D(), sandbox: D(), bed: F('Ліжко Ави. Шерсть: 80%.', { ua: 'ліжко', art: 'img/treats/bed.webp', at: [262, 352], h: 128 }), ...o });
 const world = yardThings => D({ home: D({ polina: D({ yard: D(yardThings) }) }), etc: D({ hostname: F('ava') }), tmp: D() });
 const UA_OF = { yard: 'двір', bush: 'кущ', flowers: 'квіти', sandbox: 'пісочниця', polina: 'дім Полі', home: 'доми', etc: 'налаштування', tmp: 'тимчасове' };
@@ -45,33 +45,33 @@ const listed = (e, dir, name) => e.ok && e.listed === dir && (!name || e.names.i
 const IN = { bush: 'у кущі', flowers: 'у квітах', sandbox: 'в пісочниці' }, TO = { bush: 'Ходімо в кущ!', flowers: 'Ходімо до квітів!', sandbox: 'Ходімо в пісочницю!' };
 const inY = () => YARD, inS = n => () => spot(n);
 const EPISODES = [
-  { n: 1, title: 'Кісточка', teaser: 'Мурчик поцупив кісточку!', hook: 'Де кісточка?', pic: 'img/treats/bone.webp', theft: 'Мурчик поцупив кісточку!',
+  { n: 1, title: 'Кісточка', teaser: 'Міра поцупила кісточку!', hook: 'Де кісточка?', pic: 'img/treats/bone.webp', theft: 'Міра поцупила кісточку!',
     tree: () => { const y = yard(); y.bush = D({ squirrel: squirrel(), 'pinecone': F('Шишка. Летить влучно.', { ua: 'шишка', art: 'img/finds/pinecone.webp', at: [0.55, 0.96], h: 40 }) });
       y.flowers = D({ pigeon: pigeon() }); y.sandbox = D({ flipflop: F('Капець. Один. Чий — невідомо.', { ua: 'капець', art: 'img/finds/flipflop.webp', at: [0.62, 0.95], h: 52 }) }); return y; },
     steps: [
       { say: 'Буди Аву!', give: ['ava', 'wake'], line: ['ava', 'wake'], need: () => 'ava wake', want: e => did(e, 'wake') },
       { say: 'Що тут є?', at: inY, give: ['ls'], need: () => go(YARD, 'ls'), want: e => listed(e, YARD), tip: '`ls` показує, що тут є' },
       { say: 'Зазирни кудись', at: inY, give: ['cd'], need: () => go(YARD, 'cd bush'), want: () => isSpot(S.cwd), now: () => isSpot(S.cwd), tip: '`cd` — зайти в папку' },
-      { say: 'Тут не він. Назад!', give: ['..'], need: () => go(YARD, ''), want: () => S.cwd === YARD, now: () => S.cwd === YARD || !!S.x.catDir, tip: 'Дві крапки ведуть назад' },
+      { say: 'Тут не вона. Назад!', give: ['..'], need: () => go(YARD, ''), want: () => S.cwd === YARD, now: () => S.cwd === YARD || !!S.x.catDir, tip: 'Дві крапки ведуть назад' },
       { say: 'А тут?', at: inY, need: () => S.cwd === YARD ? 'cd ' + SPOTS.find(n => spot(n) !== S.x.first) : go(YARD, ''), want: () => !!S.x.catDir, now: () => !!S.x.catDir },
-      { say: 'Темно… Що тут є?', at: () => S.x.catDir, far: () => `${S.x.spied ? 'Він' : 'Хтось'} ${IN[base(S.x.catDir)]}! Туди!`, need: () => go(S.x.catDir, 'ls'), want: e => !!S.x.catDir && e.cwdBefore === S.x.catDir && listed(e, S.x.catDir, 'murchyk') }
+      { say: 'Темно… Що тут є?', at: () => S.x.catDir, far: () => `${S.x.spied ? 'Вона' : 'Хтось'} ${IN[base(S.x.catDir)]}! Туди!`, need: () => go(S.x.catDir, 'ls'), want: e => !!S.x.catDir && e.cwdBefore === S.x.catDir && listed(e, S.x.catDir, 'mira') }
     ],
     // the first place is always a joke, the second always has the cat, whichever she picks
     before(e) {
       if (e.cmd !== 'cd' || !isSpot(S.cwd) || S.cwd === e.cwdBefore) return;
       if (!S.x.first) { S.x.first = S.cwd; S.x.gag = S.cwd; } else if (S.cwd !== S.x.first && !S.x.catDir) {
-        S.x.catDir = S.cwd; node(S.cwd).children = { bone: F('Кісточка! Трохи погризена.', { ua: 'кісточка', art: 'img/treats/bone.webp', at: [0.5, 0.97], h: 52 }), murchyk: murchyk() };
+        S.x.catDir = S.cwd; node(S.cwd).children = { bone: F('Кісточка! Трохи погризена.', { ua: 'кісточка', art: 'img/treats/bone.webp', at: [0.5, 0.97], h: 52 }), mira: mira() };
       }
     },
     end: { title: 'Знайшла!', learn: ['ls', 'cd', 'cd ..'], note: 'Це ще не кінець.' } },
   { n: 2, title: 'Невидимка', teaser: 'М\'яч утік. Сам?', hook: 'М\'яч утік!', pic: 'img/treats/ball.webp', theft: 'Агов! А м\'яч куди?',
     tree: () => { const y = yard(); y.bush = D({ squirrel: squirrel() }); y.flowers = D({ pigeon: pigeon() });
-      y.sandbox = D({ '.ball': F('М\'яч Ави. Весь у піску.', { ua: 'м\'яч', art: 'img/treats/ball.webp', at: [0.52, 0.86], h: 44, under: true }), '.murchyk': murchyk({ at: [0.74, 0.9], h: 96 }) }); return y; },
+      y.sandbox = D({ '.ball': F('М\'яч Ави. Весь у піску.', { ua: 'м\'яч', art: 'img/treats/ball.webp', at: [0.52, 0.86], h: 44, under: true }), '.mira': mira({ at: [0.74, 0.9], h: 96 }) }); return y; },
     steps: [
       { say: 'Куди він побіг?', at: inY, give: ['sniff'], need: () => go(YARD, 'ava sniff'), want: e => did(e, 'sniff'), tip: 'Нюх завжди підкаже, куди йти' },
       { say: 'За слідом!', at: inY, key: true, need: () => go(spot('sandbox'), ''), want: () => S.cwd === spot('sandbox'), now: () => S.cwd === spot('sandbox') },
       { say: 'Що тут є?', at: inS('sandbox'), need: () => go(spot('sandbox'), 'ls'), want: e => listed(e, spot('sandbox')) },
-      { say: 'Покажи і сховане', at: inS('sandbox'), key: true, give: ['-a'], need: () => go(spot('sandbox'), 'ls -a'), want: e => listed(e, spot('sandbox'), '.murchyk'), tip: 'З крапкою — сховане. `-a` показує все' },
+      { say: 'Покажи і сховане', at: inS('sandbox'), key: true, give: ['-a'], need: () => go(spot('sandbox'), 'ls -a'), want: e => listed(e, spot('sandbox'), '.mira'), tip: 'З крапкою — сховане. `-a` показує все' },
       { say: 'Копай!', at: inS('sandbox'), give: ['dig'], need: () => go(spot('sandbox'), 'ava dig'), want: e => e.dug === 'cat' }
     ],
     before(e) { if (e.listed === spot('sandbox') && e.all) S.x.revealed = true; if (did(e, 'dig') && S.cwd === spot('sandbox') && S.x.revealed) e.dug = 'cat'; },
@@ -79,15 +79,15 @@ const EPISODES = [
   { n: 3, title: 'Записка', teaser: 'Де шкарпетка? Є записка…', hook: 'Де шкарпетка?', pic: 'img/finds/sock.webp', theft: 'Гей! Це шкарпетка Полі!',
     tree: () => { const y = yard({ 'note.txt': note('Шкарпетка там, де пахне\nквітами. Не дякуй.', { ua: 'записка', paper: true, at: [560, 452], h: 78, vis: true }) });
       y.bush = D({ squirrel: squirrel() }); y.sandbox = D({ shovel: F('Лопатка. Копати краще лапами.', { ua: 'лопатка', art: 'img/finds/shovel.webp', at: [0.72, 0.9], h: 56 }) });
-      y.flowers = D({ pigeon: pigeon({ at: [0.4, 0.42], h: 54 }), sock: F('Шкарпетка Полі. Дихає.', { ua: 'шкарпетка', art: 'img/finds/sock.webp', at: [0.6, 0.56], h: 50 }), '.murchyk': murchyk({ at: [0.76, 0.98], h: 118, under: true }) }); return y; },
+      y.flowers = D({ pigeon: pigeon({ at: [0.4, 0.42], h: 54 }), sock: F('Шкарпетка Полі. Дихає.', { ua: 'шкарпетка', art: 'img/finds/sock.webp', at: [0.6, 0.56], h: 50 }), '.mira': mira({ at: [0.76, 0.98], h: 118, under: true }) }); return y; },
     steps: [
       { say: 'Що нового у дворі?', at: inY, need: () => go(YARD, 'ls'), want: e => listed(e, YARD) },
       { say: 'Прочитай записку', at: inY, key: true, give: ['cat'], need: () => go(YARD, 'cat note.txt'), want: e => e.read === YARD + '/note.txt', tip: '`cat` читає файли' },
       { say: 'До квітів!', at: inY, key: true, need: () => go(spot('flowers'), ''), want: () => S.cwd === spot('flowers'), now: () => S.cwd === spot('flowers') },
-      { say: 'Хто там ховається?', at: inS('flowers'), key: true, need: () => go(spot('flowers'), 'ls -a'), want: e => listed(e, spot('flowers'), '.murchyk') },
-      { say: 'Прочитай кота!', at: inS('flowers'), need: () => go(spot('flowers'), 'cat .murchyk'), want: e => e.cwdBefore === spot('flowers') && e.read === spot('flowers') + '/.murchyk' }
+      { say: 'Хто там ховається?', at: inS('flowers'), key: true, need: () => go(spot('flowers'), 'ls -a'), want: e => listed(e, spot('flowers'), '.mira') },
+      { say: 'Прочитай Міру!', at: inS('flowers'), need: () => go(spot('flowers'), 'cat .mira'), want: e => e.cwdBefore === spot('flowers') && e.read === spot('flowers') + '/.mira' }
     ],
-    before(e) { if (e.listed === spot('flowers') && e.all || e.read === spot('flowers') + '/.murchyk') { if (!S.x.revealed) S.x.revT = now(); S.x.revealed = true; } },
+    before(e) { if (e.listed === spot('flowers') && e.all || e.read === spot('flowers') + '/.mira') { if (!S.x.revealed) S.x.revT = now(); S.x.revealed = true; } },
     end: { title: 'Шкарпетка є!', learn: ['cat'], note: 'Гаразд. Нічия.\nПоки що.' } }
 ];
 const EP = n => EPISODES.find(e => e.n === n);
@@ -108,7 +108,7 @@ const MAN = {
   pwd: 'pwd\nПоказує повну адресу місця, де ти зараз.',
   ls: 'ls [-a] [ПАПКА]\nПоказує, що тут лежить.\n`ls -a` показує і сховане: імена, що починаються з крапки.\n`ls bush` зазирає в кущ, не заходячи.',
   cd: 'cd ПАПКА\nПереводить Аву в папку.\n`cd ..` веде назад, `cd ~` додому.',
-  cat: 'cat ФАЙЛ\nПоказує, що написано у файлі.\nНазва не від кота. Але Мурчик певен, що від нього.',
+  cat: 'cat ФАЙЛ\nПоказує, що написано у файлі.\nНазва не від кішки. Але Міра певна, що від неї.',
   echo: 'echo СЛОВА\nПросто повторює слова.', whoami: 'whoami\nХто за клавіатурою.', history: 'history\nСписок команд, які вже були.',
   clear: 'clear\nОчищає екран.', man: 'man КОМАНДА\nДовідка. Саме її ти й читаєш.', help: 'help\nСписок команд.'
 };
@@ -146,7 +146,7 @@ function tokens(line) {
   return out;
 }
 // Ukrainian words she may type instead of the real ones; names of things are taken from the scene
-const SAYS = { 'ава': 'ava', 'кіт': 'cat', 'прокинься': 'wake', 'вставай': 'wake', 'нюхай': 'sniff', 'нюхати': 'sniff', 'копай': 'dig', 'копати': 'dig', 'гавкни': 'bark', 'голос': 'bark', 'сидіти': 'sit', 'стрибай': 'jump', 'спи': 'sleep', 'спати': 'sleep', 'біжи': 'run' };
+const SAYS = { 'ава': 'ava', 'кіт': 'cat', 'кішка': 'cat', 'прокинься': 'wake', 'вставай': 'wake', 'нюхай': 'sniff', 'нюхати': 'sniff', 'копай': 'dig', 'копати': 'dig', 'гавкни': 'bark', 'голос': 'bark', 'сидіти': 'sit', 'стрибай': 'jump', 'спи': 'sleep', 'спати': 'sleep', 'біжи': 'run' };
 const vocab = w => CMDS.filter(c => !OTHER.includes(c)).concat(w.length > 3 ? ACTS : []); // short words are too easy to take for an action
 // A typed line as she meant it: { line, fixed } to run, or { suggest } when it could be several things (or would delete).
 function understand(raw) {
@@ -278,7 +278,7 @@ function run(raw, typed) {
   if (moved) { S.off = 0; S.help = 0; } else if (!(line === wasNeed && need() !== wasNeed)) { S.off++; S.offAll++; if (S.off >= 2) S.help = Math.max(S.help, S.off >= 4 ? 2 : 1); }
   if (fixed && e.ok) { // understood: say what ran, and once in a story the truth about real terminals
     if (!S.fixSaid) print('Справжній термінал любить точність', 'tr'); S.fixSaid = true;
-    print(`${kit ? 'Так, КІТ' : 'Зрозуміла'}: \`${line}\``, 'tr');
+    print(`${kit ? 'Так, КІШКА' : 'Зрозуміла'}: \`${line}\``, 'tr');
   }
   save(); renderAll();
 }
@@ -629,7 +629,10 @@ function avaXY(t) { const k = A.dur ? clamp((t - A.t0) / A.dur, 0, 1) : 1, e = A
 const AVA_IN = { x: 0.25, y: 0.985 };
 const say = (text, who = 'ava', delay = 0, dur = 2.6, turn = S.turn) => after(delay, () => { if (turn !== S.turn) return; S.bubs = S.bubs.filter(b => b.who !== who); S.bubs.push({ who, text, dur, t0: now(), place: S.cwd }); });
 const fx = (dur, draw, o = {}) => S.fx.push({ t0: now() + (o.delay || 0), dur, draw, back: !!o.back, place: S.cwd });
-function meow(v = 0) { PG.tone(560 + v, 0.22, 'triangle', 0.07, 0, 1.55); PG.tone(860 + v, 0.34, 'triangle', 0.06, 0.19, 0.5); }
+let lastMeow = 0;
+function meow(v = 0) { // three recordings in turn, a little higher when she is upset
+  if (PG.sound.play('meow' + (lastMeow = lastMeow % 3 + 1), 0.3, 1 + v / 700)) return;
+  PG.tone(560 + v, 0.22, 'triangle', 0.07, 0, 1.55); PG.tone(860 + v, 0.34, 'triangle', 0.06, 0.19, 0.5); }
 function bark() { PG.tone(430, 0.09, 'square', 0.05, 0, 0.55); PG.tone(390, 0.11, 'square', 0.05, 0.13, 0.5); PG.buzz(PG.HAP.tick); }
 function snore(v) { PG.tone(92, 0.7, 'sine', v, 0, 1.35); PG.tone(150, 0.5, 'sine', v * 0.5, 0.85, 0.7); }
 
@@ -656,21 +659,24 @@ function drawParts(c, dt) {
   }
 }
 
-/* ================= the cat: one sprite that acts through clipping, squash and slides ================= */
-const CAT = 'img/walk/cat.webp';
-function cat(c, x, y, h, o = {}) { // feet on (x, y)
+/* ================= the cat ================= */
+const CAT = 'img/walk/cat.webp'; // 595x400, the head at the left; TAIL and EARS are cut in these pixels
+// the other poses and how tall each is next to the walking one, so that her head stays the same size
+const POSES = { sneak: 0.83, hiss: 1.32, sit: 1.19, leap: 1.03 };
+function cat(c, x, y, h, o = {}) { // feet on (x, y); h is the height of the walking pose
   c.save(); c.translate(x, y); if (o.rot) { c.translate(0, -h / 2); c.rotate(o.rot); c.translate(0, h / 2); }
   c.scale((o.flip ? -1 : 1) * (o.sx || 1), o.sy || 1);
   if (o.cut) { c.beginPath(); c.rect(-h, -h * 1.1, h * 2, h * 1.1 - h * o.cut); c.clip(); } // the lower part is under the sand
-  PG.drawSprite(c, CAT, 0, 0, h, { ay: 1, alpha: o.alpha }); c.restore();
+  PG.drawSprite(c, o.pose ? `img/mira/${o.pose}.webp` : CAT, 0, 0, h * (POSES[o.pose] || 1), { ay: 1, alpha: o.alpha }); c.restore();
 }
-// only his tail, cut out of the same picture; the root of the tail is on (x, y), h is the height of the whole cat
-const TAIL = [[330, 82], [364, 86], [400, 116], [418, 185], [413, 242], [391, 287], [349, 313], [331, 290], [332, 244], [342, 214], [341, 166], [333, 152]];
+// only her tail, cut out of the same picture; the root of the tail is on (x, y), h is the height of the whole cat
+const TAIL = [[462, 106], [510, 110], [562, 124], [595, 172], [595, 222], [572, 276], [526, 274], [526, 240], [547, 206], [540, 182], [516, 167], [484, 169], [470, 158]];
+const EARS = [[26, 0], [236, 0], [236, 92], [26, 92]];
 function tail(c, x, y, h, rot = 0, flip) {
   const im = PG.sprite(CAT); if (!im) return;
-  const k = h / 354; c.save(); c.translate(x, y); c.rotate(rot); c.scale(flip ? -k : k, k); c.translate(-336, -116);
+  const k = h / 400; c.save(); c.translate(x, y); c.rotate(rot); c.scale(flip ? -k : k, k); c.translate(-474, -136);
   c.beginPath(); TAIL.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.clip();
-  c.drawImage(im, 0, 0, 420, 354); c.restore();
+  c.drawImage(im, 0, 0, 595, 400); c.restore();
 }
 function eyes(c, x, y, r, t) {
   const blink = (t % 2.6) < 0.13 || (t % 2.6 > 0.3 && t % 2.6 < 0.4) ? 0.08 : 1, look = Math.sin(t * 0.9) * r * 0.16;
@@ -680,14 +686,14 @@ function eyes(c, x, y, r, t) {
     c.fillStyle = '#1B1424'; c.beginPath(); c.ellipse(look, 0, r * 0.22, r * 0.66, 0, 0, 7); c.fill(); c.restore();
   }
 }
-// squash, then off he goes over the fence
+// squash, then off she goes over the fence
 function launch(x, y, h, o = {}) {
   after(o.delay || 0, () => { meow(120); PG.sfx.whoosh(); PG.buzz(PG.HAP.success); });
   fx(o.dur || 1, (c, g, k) => {
     const [x0, y0] = typeof x === 'function' ? x(g) : [x, y], q = 0.2;
     if (REDUCED) { cat(c, x0, y0, h, { alpha: 1 - k, cut: o.cut }); return; }
     if (k < q) { const a = Math.sin(k / q * Math.PI / 2); cat(c, x0, y0, h, { sx: 1 + a * 0.28, sy: 1 - a * 0.34, cut: o.cut }); return; }
-    const f = (k - q) / (1 - q); cat(c, x0 + (g.W * 1.15 - x0) * f, y0 - Math.sin(f * 1.7) * g.H * 0.95, h * (1 - f * 0.25), { rot: f * 7, sx: 0.85, sy: 1.2 });
+    const f = (k - q) / (1 - q); cat(c, x0 + (g.W * 1.15 - x0) * f, y0 - Math.sin(f * 1.7) * g.H * 0.95, h * (1 - f * 0.25), { pose: 'leap', flip: true, rot: f * 7 });
   }, { delay: o.delay || 0 });
 }
 
@@ -793,7 +799,7 @@ function label(c, b, t) {
 }
 const uaIn = (k, n) => n.ua || UA_OF[k] || '';
 function labels(c, g, dir, t) {
-  const d = node(dir), put = []; if (!d || t < S.hushTo) return; // names step aside while the cat has his moment
+  const d = node(dir), put = []; if (!d || t < S.hushTo) return; // names step aside while the cat has her moment
   for (const k of Object.keys(d.children)) {
     const n = d.children[k], t0 = S.lab[join(dir, k)] || 0; if (!S.known.has(join(dir, k)) || n.gone || t <= t0 || S.hush && S.hush.k === k && t < S.hush.until) continue;
     const p = thingAt(dir, k, n, g), b = p && labelBox(c, g, k, n, p); if (!b) continue;
@@ -834,12 +840,12 @@ function drawPlace(c, g, dir, t) {
     c.fillStyle = 'rgba(255,255,255,.12)'; for (let y = 14; y < g.H; y += 26) for (let x = 14; x < g.W; x += 26) { c.beginPath(); c.arc(x, y, 1.6, 0, 7); c.fill(); }
   }
 }
-// the sand that breathes; after ls -a it is see-through and the cat is in there up to his ears
+// the sand that breathes; after ls -a it is see-through and the cat is in there up to her ears
 function mound(c, g, t) {
   if (S.x.dugOut) return;
   const x = g.ux(0.69), y = g.uy(0.95), w = g.W * 0.29, a = S.x.revealed ? clamp((t - (S.x.revT || 0)) / 0.5, 0, 1) : 0, br = REDUCED ? 0 : Math.sin(t * 2.6) * 0.04, h = 78 * g.k * (1 + br), ch = 104 * g.k;
-  if (!a) { // two ears give him away; now and then one twitches
-    const im = PG.sprite(CAT), k = ch / 354 * 1.45; if (im) { c.save(); c.translate(x - 80 * k, y - h - 88 * k - (Math.sin(t * 1.7) > 0.97 ? 3 : 0)); c.scale(k, k); c.beginPath(); for (const q of [[8, 30], [124, 30], [133, 60], [139, 78], [144, 112], [8, 112]]) c.lineTo(q[0], q[1]); c.clip(); c.drawImage(im, 0, 0, 420, 354); c.restore(); }
+  if (!a) { // two ears give her away; now and then one twitches
+    const im = PG.sprite(CAT), k = ch / 400 * 1.08; if (im) { c.save(); c.translate(x - 131 * k, y - h - 64 * k - (Math.sin(t * 1.7) > 0.97 ? 3 : 0)); c.scale(k, k); c.beginPath(); for (const q of EARS) c.lineTo(q[0], q[1]); c.clip(); c.drawImage(im, 0, 0, 595, 400); c.restore(); }
   } else { c.save(); c.globalAlpha = a; cat(c, x + w * 0.16, y + 2, ch, { sy: 1 + br }); PG.drawSprite(c, 'img/treats/ball.webp', g.ux(0.52), g.uy(0.86) - 20 * g.k, 40 * g.k); c.restore(); }
   c.save(); c.globalAlpha = 1 - a * 0.52;
   const hill = (kx, ky) => { c.beginPath(); c.moveTo(x - w * kx, y + 7); c.bezierCurveTo(x - w * 0.72 * kx, y + 2, x - w * 0.62 * kx, y - h * ky, x, y - h * ky); c.bezierCurveTo(x + w * 0.62 * kx, y - h * ky, x + w * 0.72 * kx, y + 2, x + w * kx, y + 7); c.closePath(); };
@@ -849,16 +855,16 @@ function mound(c, g, t) {
   c.restore();
 }
 const TROPHY = [[398, 356], [452, 392], [392, 424]], SOCK = 'img/finds/sock.webp';
-// a flowering bush in the flower bed that has put a sock on; after ls -a the leaves are see-through and he is in there
+// a flowering bush in the flower bed that has put a sock on; after ls -a the leaves are see-through and she is in there
 const inBush = g => { const h = Math.min(150 * g.k, (g.u1 - g.u0) * 0.62); return { x: g.ux(0.76), y: g.uy(0.98), h, cat: h * 0.8, w: h * 1.18 }; };
-function onHead(c, x, y, h, rot = 0) { PG.drawSprite(c, SOCK, x - h * 0.33, y - h * 0.98, h * 0.42, { rot: 0.35 + rot }); } // his head is at the left of the sprite
+function onHead(c, x, y, h, rot = 0) { PG.drawSprite(c, SOCK, x - h * 0.43, y - h * 0.94, h * 0.42, { rot: 0.35 + rot }); } // her head is at the left of the sprite
 function hideout(c, g, t) {
   const b = inBush(g), a = S.x.revealed ? clamp((t - (S.x.revT || 0)) / 0.5, 0, 1) : 0, br = REDUCED ? 0 : Math.sin(t * 2.6), out = S.x.dugOut;
   c.fillStyle = 'rgba(30,50,20,.3)'; c.beginPath(); c.ellipse(b.x, b.y - 2, b.w * 0.5, b.h * 0.08, 0, 0, 7); c.fill();
   if (!out) { cat(c, b.x, b.y - b.h * 0.05, b.cat, { sy: 1 + br * 0.02, alpha: a }); onHead(c, b.x, b.y - b.h * (0.05 + (1 - a) * 0.1) - br * 1.5, b.cat, br * 0.06); }
   PG.drawSprite(c, BUSH, b.x, b.y, b.h * (1 + (out ? 0 : br * 0.012)), { ay: 1, alpha: out ? 1 : 1 - a * 0.55 });
-  if (!out && a) { // his face comes out through the leaves, the sock on it
-    const x = b.x, y = b.y - b.h * 0.05, k = b.cat; c.save(); c.beginPath(); c.ellipse(x - k * 0.36, y - k * 0.72, k * 0.27, k * 0.31, 0, 0, 7); c.clip(); cat(c, x, y, k, { sy: 1 + br * 0.02, alpha: a }); c.restore(); onHead(c, x, y - br * 1.5, k, br * 0.06);
+  if (!out && a) { // her face comes out through the leaves, the sock on it
+    const x = b.x, y = b.y - b.h * 0.05, k = b.cat; c.save(); c.beginPath(); c.ellipse(x - k * 0.4, y - k * 0.71, k * 0.28, k * 0.31, 0, 0, 7); c.clip(); cat(c, x, y, k, { sy: 1 + br * 0.02, alpha: a }); c.restore(); onHead(c, x, y - br * 1.5, k, br * 0.06);
   }
   if (!out && a < 1) { c.save(); c.globalAlpha = 1 - a; onHead(c, b.x, b.y - b.h * 0.15 - br * 1.5, b.cat, br * 0.06); c.restore(); }
 }
@@ -982,7 +988,7 @@ function lookAt() { // Ava turns to where the next command leads
 }
 
 /* ================= beats: what a command does on the scene ================= */
-const B = { where: 'Де кісточка?!', meow: 'мяу 😼', here: 'Я вже тут', what: 'Як це зветься? Спитай `ls`', hid: 'Воно сховане! Тут `ls -a`', self: 'Мяу. Я не файл!', self2: 'Я особистість!', cat: 'мяв?!', kit: 'Команда. Зветься. КІТ.', sock: 'Шкарпетка… дихає?!' };
+const B = { where: 'Де кісточка?!', meow: 'мяу 😼', here: 'Я вже тут', what: 'Як це зветься? Спитай `ls`', hid: 'Воно сховане! Тут `ls -a`', self: 'Мяу. Я не файл!', self2: 'Я особистість!', cat: 'мяв?!', kit: 'Команда. Зветься. КІШКА.', sock: 'Шкарпетка… дихає?!' };
 const mid = (dir, k, dy = 0) => g => { const n = node(dir) && node(dir).children[k]; const p = n ? thingAt(dir, k, n, g) : null; return p ? [p.x, p.y - p.r * 0.7 + dy] : [g.W * 0.7, g.uy(0.4)]; };
 const px = f => G ? f(G) : [0, 0];
 function rustle(k) { // a folder of the yard by its name, or any [x, y] of the yard picture
@@ -990,7 +996,7 @@ function rustle(k) { // a folder of the yard by its name, or any [x, y] of the y
   const [x, y] = px(g => g.px(p.x, p.y)); bits(x, y, 9, { cols: k === 'sandbox' ? SAND : LEAF, kind: 'leaf', s: 6, v: 130, g: 260, life: 0.9 }); PG.tone(900, 0.05, 'triangle', 0.03, 0, 0.6); PG.tone(700, 0.06, 'triangle', 0.03, 0.09, 0.7);
 }
 const LOW = [[42, 612, 58], [184, 626, 86], [530, 630, 88], [668, 640, 56], [40, 270, 44]]; // the other greenery: nobody is there, it only rustles
-// the wrong place was a trick: his tail tears across the lawn and off the picture
+// the wrong place was a trick: her tail tears across the lawn and off the picture
 function dash() {
   S.x.dash = true; const at = (g, k) => { const [x, y] = g.px(lerp(-70, 800, k), 572 - Math.abs(Math.sin(k * 16)) * 14); return [x, Math.min(y, CV.cap - 34)]; };
   fx(1.15, (c, g, k, t) => { const [x, y] = at(g, k); tail(c, x, y, 230 * g.s, -0.75 + Math.sin(t * 15) * 0.16, true); overBush(c, g, LOW.slice(0, 4)); }); PG.sfx.whoosh(); meow(40);
@@ -1016,7 +1022,7 @@ function react(e, moved, from) {
     if (e.listed !== S.cwd) {
       const k = base(e.listed), cat = e.names.some(q => node(e.listed).children[q].cat);
       if (inYard() && POS[k]) { rustle(k); lookTo(k); if (cat) { x.spied = true; const p = POS[k]; fx(2.2, (c, g, q, t) => { const [a, b] = g.px(p.x, p.y), z = Math.min(1, q * 6, (1 - q) * 6); c.save(); c.globalAlpha = z; c.fillStyle = 'rgba(12,10,24,.72)'; c.beginPath(); c.ellipse(a, b, 58 * g.s, 40 * g.s, 0, 0, 7); c.fill(); eyes(c, a, b, 13 * g.s, t); c.restore(); }); after(0.2, () => meow(-60)); }
-        say(cat ? 'Він там!' : e.names.length ? 'Хтось там є…' : 'Пусто', 'ava', 0.3); }
+        say(cat ? 'Вона там!' : e.names.length ? 'Хтось там є…' : 'Пусто', 'ava', 0.3); }
       return;
     }
     if (S.won) return finish(e);
@@ -1025,7 +1031,7 @@ function react(e, moved, from) {
       return;
     }
     if (n === 3 && S.cwd === spot('flowers') && !x.dugOut) {
-      if (e.all) { pose('scared', 1.2, 1); after(0.3, () => { meow(-60); const b = px(g => { const q = inBush(g); return [q.x, q.y - q.h * 0.6]; }); bits(b[0], b[1], 12, { cols: LEAF, kind: 'leaf', s: 6, v: 200, g: 260 }); }); say('Модник!', 'ava', 0.45); busy(0.6); PG.buzz(PG.HAP.success); } else { pose('sniff', 1.4, 1); say('Ім\'я є. А хто сопе?', 'ava', 0.3); S.help = Math.max(S.help, 1); }
+      if (e.all) { pose('scared', 1.2, 1); after(0.3, () => { meow(-60); const b = px(g => { const q = inBush(g); return [q.x, q.y - q.h * 0.6]; }); bits(b[0], b[1], 12, { cols: LEAF, kind: 'leaf', s: 6, v: 200, g: 260 }); }); say('Модниця!', 'ava', 0.45); busy(0.6); PG.buzz(PG.HAP.success); } else { pose('sniff', 1.4, 1); say('Ім\'я є. А хто сопе?', 'ava', 0.3); S.help = Math.max(S.help, 1); }
       return;
     }
     if (!e.names.length) { say('Порожньо', 'ava', 0.2); pose('stand', 0.8); return; }
@@ -1071,7 +1077,7 @@ function actAva(e, moved, from) {
   } else if (act === 'sniff') {
     pose('sniff', 1.4); PG.tone(300, 0.07, 'sine', 0.05, 0, 1.4); PG.tone(320, 0.07, 'sine', 0.05, 0.16, 1.4); PG.tone(340, 0.09, 'sine', 0.05, 0.32, 1.5);
     const w = tokens(need()), to = w[0] === 'cd' && w[1];
-    if (inYard() && POS[to]) { S.prints = { to, t0: t + 0.25 }; lookTo(to); say('Пахне КОТОМ!', 'ava', 0.2); for (let i = 0; i < 5; i++) after(0.3 + i * 0.14, () => PG.sfx.tick()); }
+    if (inYard() && POS[to]) { S.prints = { to, t0: t + 0.25 }; lookTo(to); say('Пахне Мірою!', 'ava', 0.2); for (let i = 0; i < 5; i++) after(0.3 + i * 0.14, () => PG.sfx.tick()); }
     else if (to === '..') { A.dir = -1; say('Слід веде назад', 'ava', 0.2); } else if (S.x.catDir === S.cwd || n > 1 && isSpot(S.cwd)) say('Хтось тут є!', 'ava', 0.2); else if (S.ep.n === 3 && isSpot(S.cwd)) say('Пахне шкарпеткою', 'ava', 0.2); else say('Понюхай через `ls`', 'ava', 0.2);
     if (!moved) { S.help = Math.max(S.help, 1); }
   } else if (act === 'dig') {
@@ -1114,20 +1120,20 @@ function finish() {
   const n = S.ep.n, dir = S.cwd, d = node(dir).children, wait = n === 3 ? 3.7 : REDUCED ? 0.5 : 1.75; busy(1); S.hushTo = now() + (n === 3 ? 2.6 : 1.5);
   const joy = delay => after(delay, () => { pose('happy', 9e8, 1); A.hop = { t0: now(), dur: 0.42, h: 30 }; PG.sfx.win(); PG.buzz(PG.HAP.success); if (G) party(G); });
   if (n === 1) {
-    S.x.lit = true; const m = d.murchyk; m.at = [0.77, 0.95]; const spotXY = g => [g.ux(0.77), g.uy(0.95)];
+    S.x.lit = true; const m = d.mira; m.at = [0.77, 0.95]; const spotXY = g => [g.ux(0.77), g.uy(0.95)];
     say(B.cat, g => { const [a, b] = spotXY(g); return [a, b - 164 * g.k]; }, 0.15, 0.75); after(0.1, () => meow());
-    fx(0.75, (c, g, k) => { const [a, b] = spotXY(g), q = Math.min(1, k * 2.4), z = REDUCED ? 1 : easeOutBack(q); cat(c, a, b, 122 * g.k, { sy: z * (1 + Math.sin(k * 20) * 0.05 * (1 - k)), sx: 2 - Math.min(1.1, z) - 0.05 }); });
+    fx(0.75, (c, g, k) => { const [a, b] = spotXY(g), q = Math.min(1, k * 2.4), z = REDUCED ? 1 : easeOutBack(q); cat(c, a, b, 122 * g.k, { pose: 'hiss', sy: z * (1 + Math.sin(k * 20) * 0.05 * (1 - k)), sx: 2 - Math.min(1.1, z) - 0.05 }); });
     launch(spotXY, 0, 122 * (G ? G.k : 1), { delay: 0.75 }); after(0.78, () => { m.gone = true; }); pose('scared', 1.2, 1); joy(1.15);
   } else if (n === 2) {
     const p = g => [g.ux(0.74), g.uy(0.94) + 4];
-    after(0.75, () => { S.x.dugOut = true; d['.murchyk'].gone = true; const [a, b] = px(p); bits(a, b - 40, 34, { cols: SAND, v: 380, s: 7, life: 1.1 }); PG.sfx.pop(); say('МЯВ!', g => { const [q, w] = p(g); return [q, w - 128 * g.k]; }, 0, 0.7); });
+    after(0.75, () => { S.x.dugOut = true; d['.mira'].gone = true; const [a, b] = px(p); bits(a, b - 40, 34, { cols: SAND, v: 380, s: 7, life: 1.1 }); PG.sfx.pop(); say('МЯВ!', g => { const [q, w] = p(g); return [q, w - 128 * g.k]; }, 0, 0.7); });
     launch(p, 0, 96 * (G ? G.k : 1), { delay: 0.75 }); joy(1.2);
   } else {
-    // the letter he is lies open, time to read it; then he leaves, deeply hurt, and the sock stays
-    const m = d['.murchyk'], p = g => { const b = inBush(g); return [b.x, b.y - b.h * 0.05]; }, sk = d.sock, h = G ? inBush(G).cat : 100;
+    // the letter she is lies open, time to read it; then she leaves, deeply hurt, and the sock stays
+    const m = d['.mira'], p = g => { const b = inBush(g); return [b.x, b.y - b.h * 0.05]; }, sk = d.sock, h = G ? inBush(G).cat : 100;
     after(2.1, () => { meow(60); const [a, b] = px(p); bits(a, b - 60, 26, { cols: LEAF, kind: 'leaf', s: 7, v: 320 }); say('ПФФФ!', g => { const [q, w] = p(g); return [q - 20, w - inBush(g).cat * 1.3]; }, 0, 0.7); });
     launch(p, 0, h, { delay: 2.4 });
-    after(2.4, () => { S.x.dugOut = true; m.gone = true; sk.at = [0.5, 0.95]; const f = px(g => { const b = inBush(g); return [b.x - b.cat * 0.33, b.y - b.cat]; }); sk.gone = true; fx(0.45, (c, g, k) => PG.drawSprite(c, SOCK, lerp(f[0], g.ux(0.5), k), lerp(f[1], g.uy(0.95) - 26 * g.k, k) - Math.sin(k * Math.PI) * 46, 50 * g.k, { rot: 0.35 + k * 6 })); after(0.44, () => { sk.gone = false; }); });
+    after(2.4, () => { S.x.dugOut = true; m.gone = true; sk.at = [0.5, 0.95]; const f = px(g => { const b = inBush(g); return [b.x - b.cat * 0.43, b.y - b.cat * 0.96]; }); sk.gone = true; fx(0.45, (c, g, k) => PG.drawSprite(c, SOCK, lerp(f[0], g.ux(0.5), k), lerp(f[1], g.uy(0.95) - 26 * g.k, k) - Math.sin(k * Math.PI) * 46, 50 * g.k, { rot: 0.35 + k * 6 })); after(0.44, () => { sk.gone = false; }); });
     joy(2.75);
   }
   after(wait, showEnd);
@@ -1136,19 +1142,19 @@ function finish() {
 /* ================= intros: the theft ================= */
 // three seconds the first time, one second later on; a tap skips it. The end state is the start of the story.
 const INTRO = {
-  1(c, g, q, t) { // he tiptoes in, is caught looking at us, grabs the bone and dives into the bush: only the tail tip is left
+  1(c, g, q, t) { // she tiptoes in, is caught looking at us, grabs the bone and dives into the bush: only the tail tip is left
     const BONE = 'img/treats/bone.webp', h = 175 * g.s, step = k => Math.abs(Math.sin(k * Math.PI * 4)) * 12;
-    if (q < 0.26) { const k = q / 0.26, [a, b] = g.px(lerp(800, 520, easeOutCubic(k)), 442 - step(k)); PG.drawSprite(c, BONE, ...g.px(410, 424), 62 * g.s, { rot: 0.6 }); cat(c, a, b, h, { rot: Math.sin(k * 18) * 0.05 }); }
+    if (q < 0.26) { const k = q / 0.26, [a, b] = g.px(lerp(800, 520, easeOutCubic(k)), 442 - step(k)); PG.drawSprite(c, BONE, ...g.px(410, 424), 62 * g.s, { rot: 0.6 }); cat(c, a, b, h, { pose: 'sneak', rot: Math.sin(k * 18) * 0.03 }); }
     else if (q < 0.5) { const k = (q - 0.26) / 0.24, [a, b] = g.px(520, 442); PG.drawSprite(c, BONE, ...g.px(410, 424), 62 * g.s, { rot: 0.6 }); cat(c, a, b, h, REDUCED ? {} : { sx: 1 + Math.sin(k * 9) * 0.05 * (1 - k), sy: 1 - Math.sin(k * 9) * 0.05 * (1 - k) }); }
-    else { const k = clamp((q - 0.5) / 0.42, 0, 1), e = easeInOut(k), [a, b] = g.px(lerp(520, 150, e), lerp(442, 214, e) - step(k)); if (k < 1) { const z = 1 - 0.3 * e; cat(c, a, b, h * z, { rot: Math.sin(k * 24) * 0.06 }); PG.drawSprite(c, BONE, a - h * 0.42 * z, b - h * 0.5 * z, 60 * g.s * z, { rot: 0.3 }); } else { const [x, y] = g.px(150, 176); tail(c, x, y, 150 * g.s, -1.5 + Math.sin(t * 8) * 0.2); } overBush(c, g); }
+    else { const k = clamp((q - 0.5) / 0.42, 0, 1), e = easeInOut(k), [a, b] = g.px(lerp(520, 150, e), lerp(442, 214, e) - step(k)); if (k < 1) { const z = 1 - 0.3 * e; cat(c, a, b, h * z, { pose: 'leap', rot: Math.sin(k * 24) * 0.06 }); PG.drawSprite(c, BONE, a - h * 0.63 * z, b - h * 0.52 * z, 60 * g.s * z, { rot: 0.3 }); } else { const [x, y] = g.px(150, 176); tail(c, x, y, 150 * g.s, -1.5 + Math.sin(t * 8) * 0.2); } overBush(c, g); }
   },
   2(c, g, q, t) { // the ball rolls off with a tail behind it, to the side where the trail will lead
     const f = clamp((q - 0.12) / 0.8, 0, 1), e = f * f * (3 - 2 * f), [a, b] = g.px(lerp(330, -90, e), lerp(566, 470, e) + Math.sin(e * 5) * 10);
     tail(c, a + 12, b - 8, 200 * g.s, -1.7 + Math.sin(t * 12) * 0.12); PG.drawSprite(c, 'img/treats/ball.webp', a, b, 62 * g.s, { rot: -e * 9 });
   },
-  3(c, g, q, t) { // he runs along the fence with the sock, a sheet flutters down
+  3(c, g, q, t) { // she runs along the fence with the sock, a sheet flutters down
     const f = clamp(q / 0.55, 0, 1), [a, b] = g.px(lerp(-90, 830, f), 262 - Math.abs(Math.sin(f * 14)) * 22);
-    if (f < 1) { cat(c, a, b, 150 * g.s, { flip: true, rot: Math.sin(f * 28) * 0.08 }); PG.drawSprite(c, SOCK, a + 74 * g.s, b - 66 * g.s, 60 * g.s, { rot: Math.sin(t * 9) * 0.3 }); }
+    if (f < 1) { cat(c, a, b, 150 * g.s, { pose: 'leap', flip: true, rot: Math.sin(f * 28) * 0.08 }); PG.drawSprite(c, SOCK, a + 96 * g.s, b - 66 * g.s, 60 * g.s, { rot: Math.sin(t * 9) * 0.3 }); }
     const k = clamp((q - 0.36) / 0.6, 0, 1); if (k > 0) { const [x, y] = g.px(560 + Math.sin(k * 9) * 46 * (1 - k), lerp(250, 452, k)); paper(c, x, y, 78 * g.s, Math.sin(k * 11) * 0.7 * (1 - k) - 0.12); }
   }
 };
@@ -1345,7 +1351,7 @@ function close() {
   inp.blur(); el.hidden = true; $('termSheet').hidden = true; cancelAnimationFrame(raf); S.timers = []; S.queue = null; save();
   if (PG.levels && PG.levels.openLibrary) PG.levels.openLibrary();
 }
-// the tile in the library: his tail and her bone on a dark terminal
+// the tile in the library: Mira's tail and Ava's bone on a dark terminal
 let ICON = null;
 function icon() {
   if (ICON) return ICON;

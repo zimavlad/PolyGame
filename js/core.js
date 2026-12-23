@@ -68,7 +68,52 @@ function audioInit() {
       }
     }
     if (AC && AC.state === 'suspended') AC.resume();
+    if (AC && !muted) CLIPS.forEach(loadClip);
   } catch (e) {}
+}
+// recorded sounds, fetched after the first tap; a sound that did not load is simply missing and the caller falls back to tones
+const CLIPS = ['meow1', 'meow2', 'meow3', 'hiss'], BUF = {}, MELODY = 'menu';
+function loadClip(name) {
+  if (BUF[name] || !AC) return;
+  BUF[name] = 'wait';
+  fetch(`snd/${name}.mp3?v=${BUILD}`).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => new Promise((ok, no) => { const p = AC.decodeAudioData(b, ok, no); if (p && p.catch) p.catch(no); }))
+    .then(b => { BUF[name] = b; }).catch(() => { BUF[name] = 'gone'; setTimeout(() => { if (BUF[name] === 'gone') BUF[name] = null; }, 30000); });
+}
+const ready = name => !!BUF[name] && typeof BUF[name] !== 'string';
+function playClip(name, v = 0.3, rate = 1) { // true when the clip sounds, or when nothing should
+  if (!AC || muted) return true;
+  if (!ready(name)) return false;
+  try {
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = BUF[name]; s.playbackRate.value = rate; g.gain.value = v;
+    s.connect(g); g.connect(MASTER); s.start(); return true;
+  } catch (e) { return false; }
+}
+// The melody of the menu, the map and the library: quiet, never over a game. The file holds a 60 s loop with half a second
+// of its other end glued to each side, so the padding a decoder adds cannot make a seam.
+const LOOP = 60, LEAD = 0.5, MUSIC_V = 0.2;
+let music = store.get('polygame.music', true) !== false, SONG = null, songPos = 0;
+const songAt = () => SONG ? (songPos + AC.currentTime - SONG.t0) % LOOP : songPos;
+const calm = () => (G.state === 'menu' || G.state === 'map' || G.state === 'library') && !document.hidden && !($('term') && !$('term').hidden);
+function musicTick() {
+  const want = !!AC && AC.state === 'running' && music && !muted && calm();
+  if (want === !!SONG) return;
+  try {
+    if (want) {
+      if (!ready(MELODY)) { loadClip(MELODY); return; }
+      const s = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime;
+      s.buffer = BUF[MELODY]; s.loop = true; s.loopStart = LEAD; s.loopEnd = LEAD + LOOP;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(MUSIC_V, t + 1.2);
+      s.connect(g); g.connect(AC.destination); s.start(t, LEAD + songPos); SONG = { s, g, t0: t };
+    } else {
+      const { s, g } = SONG, t = AC.currentTime; songPos = songAt(); SONG = null;
+      g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.12); s.stop(t + 0.7);
+    }
+  } catch (e) {}
+}
+function musicButton() {
+  const b = $('btnMusic'), on = music && !muted; if (!b) return;
+  b.setAttribute('aria-pressed', on); b.classList.toggle('off', !on);
 }
 function tone(f, d = 0.12, type = 'sine', v = 0.12, delay = 0, slide = 0) {
   if (!AC || muted) return;
@@ -1769,7 +1814,7 @@ cv.addEventListener('pointerdown', e => {
   const nearest = [hb, sb, vb].reduce((a, r) => dist(r) < dist(a) ? r : a);
   if (dist(nearest) < 22 && G.state !== 'menu') {
     if (nearest === hb) { openPause(); return; }
-    if (nearest === sb) { muted = !muted; store.set('polygame.muted', muted); if (!muted) sfx.pick(); LOG.ev('toggle', { what: 'sound', on: !muted }); return; }
+    if (nearest === sb) { muted = !muted; store.set('polygame.muted', muted); musicButton(); if (!muted) { audioInit(); sfx.pick(); } LOG.ev('toggle', { what: 'sound', on: !muted }); return; }
     haptics = !haptics; store.set('polygame.haptics', haptics); if (haptics) buzz(HAP.double); LOG.ev('toggle', { what: 'haptics', on: haptics }); return;
   }
   if (G.state === 'arcade') { activeId = e.pointerId; arcadeTap(x, y); return; }
@@ -1905,6 +1950,7 @@ async function checkUpdate() {
 // never under her hands and never instead of what she tapped: the new version loads only while the bare menu is on screen
 const onBareMenu = () => G.state === 'menu' && !['term', 'news', 'wish', 'update', 'shelf'].some(id => $(id) && !$(id).hidden);
 setInterval(() => { if (updateReady && onBareMenu()) applyUpdate(); }, 500);
+setInterval(musicTick, 250);
 setTimeout(checkUpdate, 1500);
 setInterval(checkUpdate, 3 * 60 * 1000);
 
@@ -1915,7 +1961,7 @@ window.PG = {
   PAL, INK, SOFT, DIM, CARD, FIELD, SPIKE, GOOD, BAD, FD, FB, REDUCED, MAX_E, BUILD, NEWCOMER,
   clamp, lerp, rand, randi, pick, shuffle, easeOutBack, easeOutCubic, easeInOut, rgba,
   circle, rrect, txt, dot, digit, bolt, wrapText, drawGameIcon, withCtx,
-  sfx, tone, buzz, HAP, burst, floatText, shake, confetti, reward,
+  sfx, tone, sound: { play: playClip, state: () => ({ playing: !!SONG, pos: AC ? songAt() : 0, ready: Object.keys(BUF).filter(ready) }) }, buzz, HAP, burst, floatText, shake, confetti, reward,
   log: (type, data) => LOG.ev(type, data),
   arcade: ARC, ads: ADS, wallet: WALLET,
   // used by js/levels.js
@@ -1943,6 +1989,11 @@ function boot() {
     arcade: ARC.list().map(d => d.id), minis: ADS.list().map(d => d.id)
   });
   if (PG.hooks.boot) PG.hooks.boot();
+  musicButton();
+  $('btnMusic').addEventListener('click', () => {
+    if (music && !muted) music = false; else { music = true; if (muted) { muted = false; store.set('polygame.muted', false); } }
+    store.set('polygame.music', music); audioInit(); sfx.pick(); musicButton(); musicTick(); LOG.ev('toggle', { what: 'music', on: music });
+  });
   requestAnimationFrame(frame);
 }
 document.addEventListener('DOMContentLoaded', boot);

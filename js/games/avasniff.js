@@ -29,7 +29,7 @@
     howto: ['Тапни клітинку: Ава понюхає й покаже, скільки кроків до кісточки', 'Вгадай місце, і Ава викопає кісточку'],
     boosts: [{ id: 'nose', icon: '👃', name: '+2 нюхи щоразу', price: 3 }],
     goal: lv => ({ count: spec(lv).bones, unit: 'кісточок' }),
-    twist: lv => ({ 1: 'Розминка: 7 нюхів на кісточку', 2: 'Нове: кущі закривають клітинки', 3: 'Нове: смердюча шкарпетка-обманка', 4: 'Нове: сусідський кіт', 5: 'Менше нюхів', 6: 'Нове: дві кісточки одночасно' }[lv] || 'Менше нюхів, більше кущів'),
+    twist: lv => ({ 1: 'Розминка: 7 нюхів на кісточку', 2: 'Нове: кущі закривають клітинки', 3: 'Нове: смердюча шкарпетка-обманка', 4: 'Нове: Міра вмостилась на клітинці', 5: 'Менше нюхів', 6: 'Нове: дві кісточки одночасно' }[lv] || 'Менше нюхів, більше кущів'),
     icon(ctx, x, y, r) { if (!PG.ava.draw(ctx, x, y + r * 0.6, r * 1.5, { pose: 'sniff', shadow: false })) PG.ava.bone(ctx, x, y, r * 1.2, -0.4); },
     create(level) {
       const L = level, sp = spec(L);
@@ -66,7 +66,7 @@
       function send(i) {
         s.next = -1;
         if (i === s.cat) { // she is shy: running at the cat costs a sniff
-          s.sniffs--; inst.stats.cats++; s.scaredUntil = s.t + 1.2; say('Шшш! Кіт! −1 нюх', '#27303F'); PG.sfx.hit(); PG.buzz(PG.HAP.thud); moveCat();
+          s.sniffs--; inst.stats.cats++; s.scaredUntil = s.t + 1.2; say('Шшш! Це Міра! −1 нюх', '#27303F'); PG.sfx.hit(); PG.sound.play('hiss', 0.35); PG.buzz(PG.HAP.thud); moveCat();
           if (s.sniffs <= 0) lose(); return;
         }
         s.target = i; const [cx, cy] = center(i); s.tx = cx; s.ty = cy + 0.02; s.phase = 'run'; s.phaseT = s.t;
@@ -141,7 +141,7 @@
             }
           }
           // the cat sits on a patch
-          if (s.cat >= 0) { const [cx, cy] = center(s.cat); PG.drawSprite(ctx, 'img/walk/cat.webp', A.x + cx * A.w, A.y + cy * A.h + th * 0.4, th * 1.05, { ay: 1, flip: cx < s.ax }); }
+          if (s.cat >= 0) { const [cx, cy] = center(s.cat); PG.drawSprite(ctx, 'img/mira/sit.webp', A.x + cx * A.w, A.y + cy * A.h + th * 0.4, th * 1.05, { ay: 1, flip: cx < s.ax }); }
           // target patch while she runs
           if (s.phase === 'run') { const [c, r] = cr(s.target); ctx.strokeStyle = rgba('#FFFFFF', 0.6 + 0.4 * Math.sin(s.t * 10)); ctx.lineWidth = 3; PG.rrect(gx + c * tw + 2, gy + r * th + 2, tw - 4, th - 4, 8); ctx.stroke(); }
           // the patch she goes to next: a dashed frame with a paw print

@@ -109,6 +109,7 @@ const ART = ['img/walk/bg_park.webp', 'img/walk/bg_beach.webp', 'img/walk/bg_yar
   'img/walk/dog_dach.webp', 'img/walk/cat.webp', 'img/walk/bush.webp', 'img/walk/stone.webp', 'img/walk/puddle.webp', 'img/walk/tree.webp', 'img/walk/pigeon.webp', 'img/walk/squirrel.webp', 'img/walk/gull.webp',
   'img/bolts/nut.webp', 'img/bolts/bolt.webp', 'img/bolts/board.webp', 'img/bolts/bg.webp']
   .concat(['biscuit', 'cookie', 'sausage', 'ball', 'chicken', 'frisbee', 'bone', 'bear', 'bed'].map(n => `img/treats/${n}.webp`))
+  .concat(['sneak', 'hiss', 'sit', 'leap'].map(n => `img/mira/${n}.webp`))
   .concat(['stick', 'chestnut', 'pinecone', 'mitten', 'bell', 'shell', 'pebble', 'shovel', 'starfish', 'flipflop', 'bottle', 'carrot', 'sock', 'can', 'tennis', 'tag'].map(n => `img/finds/${n}.webp`));
 preload();
 setTimeout(() => ART.forEach(sprite), 1200);
