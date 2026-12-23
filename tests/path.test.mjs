@@ -63,7 +63,7 @@ test('the best try at a level is remembered', async () => {
 });
 test('a brand new player sees the menu, not news about earlier versions', async () => {
   const p = await open('', {}, { fresh: true }); await p.waitForTimeout(500);
-  assert.equal(await p.isHidden('#update'), true); assert.equal(await p.isHidden('#news'), true); assert.equal(await p.isHidden('#menu'), false);
+  assert.equal(await p.isHidden('#update'), true); assert.equal(await p.isHidden('#news'), true); assert.equal(await p.isHidden('#menu'), false); assert.equal(await p.isHidden('#btnNews'), true);
   await p.reload(); await p.waitForTimeout(1200); assert.equal(await p.isHidden('#update'), true); assert.equal(await p.isHidden('#news'), true);
 });
 test('an answer to a wish shows up in the menu and under the wish', async () => {

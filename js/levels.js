@@ -282,6 +282,7 @@ function openLibrary() {
   showOverlay('library'); G.state = 'library'; G.boardVisible = false; G.mode = 'solo'; G.lvl = null;
   PG.log('library_open', {});
 }
+function openNewGames() { openLibrary(); requestAnimationFrame(() => { const n = $('libNew'); if (n) n.scrollIntoView({ block: 'start' }); }); }
 function playSolo(id) {
   PG.__lastSolo = id;
   showOverlay(null);
@@ -304,6 +305,7 @@ function refreshMenu() {
   $('endlessInfo').textContent = run ? `Подорож з Авою · рахунок ${run.score}` : [t && t.place, t && `скарбів ${t.have()}/${t.total}`, PG.best && `рекорд ${PG.best}`].filter(Boolean).join(' · ');
   if (t) $('shelfCount').textContent = `${t.have()}/${t.total}`;
   $('btnShelf').hidden = !t;
+  $('btnNews').hidden = PG.NEWCOMER; $('btnNews').querySelector('i').hidden = !news.unread();
   $('libInfo').textContent = `${PG.arcade.size() + PG.ads.size() + (PG.term ? 1 : 0)} ігор · нові ігри з Авою`;
   const m = String(PG.BUILD).match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
   if (m) {
@@ -353,22 +355,144 @@ $('updGo').addEventListener('click', () => {
   $('update').hidden = true;
   PG.sfx.win(); PG.buzz(PG.HAP.success);
   PG.log('update_go', { key: UPDATE_KEY });
-  openLibrary();
-  requestAnimationFrame(() => { const n = $('libNew'); if (n) n.scrollIntoView({ block: 'start' }); });
+  openNewGames();
 });
-// short news after a smaller update: shown on the next NEWS_SHOWS launches, then never again
-const NEWS_KEY = 'treats-wish-term', NEWS_SHOWS = 4;
-function maybeShowNews(force) {
-  const el = $('news'); if (!el) return false;
-  const n = Number(store.get('polygame.news.' + NEWS_KEY, 0)) || 0;
-  if (!force && n >= NEWS_SHOWS) return false;
-  store.set('polygame.news.' + NEWS_KEY, n + 1);
-  el.hidden = false; PG.sfx.pop(); PG.log('news_show', { key: NEWS_KEY, n: n + 1 });
-  return true;
-}
-$('newsGo').addEventListener('click', () => { $('news').hidden = true; PG.sfx.pick(); PG.buzz(PG.HAP.light); });
-$('newsWish').addEventListener('click', () => { $('news').hidden = true; openWish('news'); });
-$('newsTerm').addEventListener('click', () => { $('news').hidden = true; PG.sfx.pick(); if (PG.term) PG.term.open(); });
+
+/* ================= what is new: a carousel told by Ava ================= */
+// The slides are plain markup in index.html (.nw-slide, their scenes are CSS); here is the paging, the bookmark and when it shows.
+// It comes by itself until the last slide has been seen, each time from the slide where she stopped, but gives up after
+// NEWS_SHOWS launches where she closed it. Leaving through a slide's own button is not closing: that show is not counted.
+const NEWS_KEY = 'ava-trip', NEWS_SHOWS = 3;
+const NEWS_READ = 99; // stored in place of the count once she got to the end
+const news = (() => {
+  const el = $('news'), card = el.querySelector('.news-card'), track = el.querySelector('.nw-track'), next = $('newsNext'), done = $('newsGo');
+  const slides = [...el.querySelectorAll('.nw-slide')], ids = slides.map(s => s.dataset.id), N = slides.length, LAST = N - 1;
+  const CNT = 'polygame.news.' + NEWS_KEY, AT = CNT + '.at';
+  const count = () => Number(store.get(CNT, 0)) || 0, mark = () => PG.clamp(Number(store.get(AT, 0)) || 0, 0, LAST);
+  const KEPT = CNT + '.shown', GUARD = 420; // ms: the second tap of a double one must not press what was under the news
+  let cur = 0, aim = -1, read = false, waiting = 0, holding = 0; // aim: the slide a tap asked for, while the track is still on its way
+  let counted = false, shown = false, fingers = 0, resting = 0, shield = null;
+  const seen = new Set(), told = new Set();
+  const dots = slides.map((s, i) => {
+    s.setAttribute('aria-label', `${i + 1} з ${N}`);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nw-dot'; b.setAttribute('aria-label', `Слайд ${i + 1} з ${N}`);
+    b.addEventListener('click', () => go(i)); el.querySelector('.nw-dots').appendChild(b); return b;
+  });
+  // pictures come with the slide and its neighbours, by the same addresses as the rest of the game's art; a missing one leaves the colours
+  function pics(i) {
+    for (const s of slides.slice(Math.max(0, i - 1), i + 2)) for (const im of s.querySelectorAll('img')) {
+      if (im.hasAttribute('src') && !im.hidden) continue;
+      im.hidden = false; im.decoding = 'async'; im.onerror = () => { im.hidden = true; }; im.src = `${im.dataset.src}?v=${PG.BUILD}`;
+    }
+  }
+  const play = () => slides.forEach((s, i) => { s.classList.toggle('on', i === cur && !el.hidden && !document.hidden); s.inert = i !== cur; });
+  function show(i) {
+    const last = i === LAST, a = document.activeElement, had = a === next || a === done || (slides.some(s => s.contains(a)) && !slides[i].contains(a)); // the slide she leaves goes inert and would drop the focus
+    cur = i;
+    seen.add(i); play(); pics(i);
+    card.dataset.on = ids[i];
+    dots.forEach((d, k) => { d.classList.toggle('seen', k !== i && seen.has(k)); if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+    next.hidden = last; done.hidden = !last;
+    clearTimeout(holding); done.classList.toggle('hold', last); // the taps that turned the pages must not close the last one
+    if (last) holding = setTimeout(() => done.classList.remove('hold'), 500);
+    if (had) (last ? done : next).focus({ preventScroll: true });
+    el.querySelector('.nw-live').textContent = `${i + 1} з ${N}. ${slides[i].querySelector('.nw-title').textContent}`;
+    if (last && !read) { read = true; store.set(CNT, NEWS_READ); store.set(AT, 0); } else if (!read) store.set(AT, i);
+    if (!told.has(i)) { told.add(i); PG.log('news_slide', { id: ids[i] }); }
+  }
+  // The turn is drawn here, not by scrollTo({behavior:'smooth'}): that one runs apart from the page, and a position set while
+  // it is on its way (the window changed its size) adds up with it and lands on a wrong slide. Snapping is off meanwhile.
+  function setAim(i) { aim = i; track.classList.toggle('turning', i >= 0); }
+  // A swipe may still be gliding when a tap turns the page, and the two would add up: a track that cannot scroll drops its glide.
+  function stopGlide() {
+    track.classList.add('still'); let n = 0;
+    (function free() { if (n++ < 3) requestAnimationFrame(free); else track.classList.remove('still'); })();
+  }
+  // Whatever the browser did on its own, a track at rest stands on a slide, and that slide is the current one.
+  function rest() { clearTimeout(resting); resting = setTimeout(settle, 180); }
+  function settle() {
+    if (el.hidden || aim >= 0 || fingers || !track.clientWidth) return;
+    const i = PG.clamp(Math.round(track.scrollLeft / track.clientWidth), 0, LAST);
+    if (Math.abs(track.scrollLeft - i * track.clientWidth) > 1) track.scrollLeft = i * track.clientWidth;
+    if (i !== cur) show(i);
+  }
+  for (const ev of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(ev, e => { if (!el.hidden) { fingers = e.touches.length; rest(); } }, { passive: true, capture: true });
+  function go(i) {
+    i = PG.clamp(i, 0, LAST); if (i === (aim < 0 ? cur : aim)) return;
+    setAim(i); stopGlide();
+    const from = track.scrollLeft; let t0 = 0;
+    (function step(t) {
+      if (aim !== i || el.hidden) return; // another turn, a finger or a closed sheet
+      if (!t0) t0 = t;
+      const k = PG.REDUCED ? 1 : PG.clamp((t - t0) / 320, 0, 1);
+      track.scrollLeft = PG.lerp(from, i * track.clientWidth, PG.easeOutCubic(k));
+      if (k < 1) requestAnimationFrame(step); else { if (cur !== i) show(i); setAim(-1); rest(); }
+    })(performance.now());
+  }
+  track.addEventListener('scroll', () => {
+    if (el.hidden || !track.clientWidth) return;
+    rest();
+    const i = PG.clamp(Math.round(track.scrollLeft / track.clientWidth), 0, LAST);
+    if (i !== cur && (aim < 0 || i === aim)) { show(i); PG.buzz(PG.HAP.tick); } // slides passed on the way to a far dot do not count
+  }, { passive: true });
+  for (const ev of ['pointerdown', 'wheel']) track.addEventListener(ev, () => setAim(-1), { passive: true }); // the finger takes over
+  window.addEventListener('resize', () => { // the slide keeps its place; a turn that was on its way is simply finished
+    if (el.hidden) return;
+    const i = aim < 0 ? cur : aim; setAim(-1); track.scrollLeft = i * track.clientWidth; if (i !== cur) show(i);
+  });
+  document.addEventListener('visibilitychange', () => { if (!el.hidden) play(); });
+  function open(i, from) {
+    read = count() >= NEWS_READ; counted = false; shown = true; fingers = 0; setAim(-1); seen.clear(); told.clear(); for (let k = 0; k < i; k++) seen.add(k);
+    $('newsRun').textContent = PG.savedRun() ? 'Продовжити' : 'У подорож';
+    $('menu').inert = true; // the keyboard and a screen reader stay inside the sheet
+    delete el.dataset.ready; el.classList.remove('keys'); el.classList.add('nw-wait'); el.hidden = false;
+    // it appears while the finger is already on its way to the menu: that tap is not for the news
+    clearTimeout(waiting); waiting = setTimeout(() => { el.classList.remove('nw-wait'); el.dataset.ready = '1'; }, PG.REDUCED ? 0 : 600);
+    track.scrollLeft = i * track.clientWidth;
+    PG.sfx.pop(); PG.log('news_show', { key: NEWS_KEY, n: count(), from, at: i });
+    show(i); (i === LAST ? done : next).focus({ preventScroll: true });
+  }
+  function guard() {
+    if (!shield) { shield = document.createElement('div'); shield.id = 'newsGuard'; }
+    el.after(shield); clearTimeout(shield.t); shield.t = setTimeout(() => shield.remove(), GUARD);
+  }
+  function close(how) {
+    el.hidden = true; $('menu').inert = false; guard(); clearTimeout(waiting); setAim(-1); el.classList.remove('nw-wait'); delete el.dataset.ready; play();
+    PG.log('news_close', { how, at: cur, read: read ? 1 : 0 }); PG.sfx.pick(); refreshMenu();
+  }
+  const leave = how => { close(how); PG.buzz(PG.HAP.light); if (el.classList.contains('keys')) $('btnNews').focus({ preventScroll: true }); };
+  next.addEventListener('click', () => go((aim < 0 ? cur : aim) + 1));
+  done.addEventListener('click', () => leave('go'));
+  $('newsX').addEventListener('click', () => leave('x'));
+  const act = (id, fn) => $(id).addEventListener('click', () => {
+    PG.log('news_act', { id: ids[cur] }); if (!read) { store.set(AT, cur + 1); if (counted) store.set(CNT, count() - 1); } // this one she has read, the rest she still wants to see
+    close('act'); fn();
+  });
+  act('newsTrip', continueEndless); act('newsRun', continueEndless); act('newsPath', openMap); act('newsWish', () => openWish('news'));
+  act('newsShelf', () => { if (PG.trip) PG.trip.openShelf('menu'); });
+  act('newsTerm', () => { if (PG.term) PG.term.open(); });
+  act('newsAva', openNewGames);
+  document.addEventListener('keydown', e => {
+    if (el.hidden) return;
+    el.classList.add('keys'); // focus rings are for the keyboard only
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go((aim < 0 ? cur : aim) + (e.key === 'ArrowRight' ? 1 : -1)); } else if (e.key === 'Escape') leave('x');
+  });
+  $('btnNews').addEventListener('click', () => open(mark(), 'menu'));
+  // a self-update reloads the page by itself: the news she saw a moment ago must not jump out again
+  window.addEventListener('pagehide', () => { if (shown && PG.updateReady) try { sessionStorage.setItem(KEPT, '1'); } catch (e) {} });
+  const justShown = () => { try { const v = sessionStorage.getItem(KEPT); sessionStorage.removeItem(KEPT); return !!v; } catch (e) { return false; } };
+  return {
+    open, go, at: () => cur, unread: () => count() < NEWS_READ,
+    skip() { store.set(CNT, NEWS_READ); },
+    // ?news or ?news=<slide> opens it at any time
+    start(q) {
+      if (q.has('news')) { open(Math.max(0, ids.indexOf(q.get('news'))), 'link'); return; }
+      if (justShown() || count() >= NEWS_SHOWS || G.state !== 'menu' || ['news', 'wish', 'shelf', 'term'].some(id => !$(id).hidden)) return; // she is quicker than the news: next time
+      const n = count() + 1; store.set(CNT, n); open(mark(), 'start'); counted = n < NEWS_READ;
+    }
+  };
+})();
+PG.news = news;
 
 /* ================= "Хочу, щоб…": Polina's wishes ================= */
 // A free-text wish goes to our play-log collector as a 'wish' event (server/analyze.mjs lists them under "Wishes").
@@ -464,7 +588,7 @@ $('wishClose').addEventListener('click', () => { $('wishText').blur(); $('wish')
 let menuHopAt = -9;
 (function menuAva() {
   const cv = $('menuAva');
-  if (cv && !$('menu').hidden) {
+  if (cv && !$('menu').hidden && $('news').hidden) { // she waits under the news: its backdrop is blurred, and a moving picture there costs frames
     const c = cv.getContext('2d'), t = performance.now() / 1000;
     c.clearRect(0, 0, cv.width, cv.height);
     c.save(); c.scale(cv.width / 128, cv.height / 128);
@@ -500,10 +624,10 @@ PG.hooks.boot = () => {
   if (q.has('term') && PG.term) { showOverlay('menu'); PG.term.open(q.get('term')); return; }
   showOverlay('menu');
   checkReplies();
-  if (PG.NEWCOMER) { store.set('polygame.update', UPDATE_KEY); store.set('polygame.news.' + NEWS_KEY, NEWS_SHOWS); } // nothing is news on the first day
-  // the big pop-up only for those who never saw one; everyone else gets the short news sheet
+  if (PG.NEWCOMER) { store.set('polygame.update', UPDATE_KEY); news.skip(); } // nothing is news on the first day
+  // the big pop-up only for those who never saw one; everyone else gets the carousel
   if (!store.get('polygame.update', '') || q.has('update')) setTimeout(showUpdate, 350);
-  else setTimeout(() => maybeShowNews(q.has('news')), 350);
+  else setTimeout(() => news.start(q), 350);
 };
 PG.hooks.goalText = g => goalText(g);
 PG.levels = { levelDef, startLevel, openMap, openLibrary, goMenu };

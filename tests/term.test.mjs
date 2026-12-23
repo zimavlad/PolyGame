@@ -220,7 +220,7 @@ test('it opens from the library tile, from the news and from a ?term link, and t
   let p = await open(); await p.click('#btnLibrary');
   const t = p.locator('#libNew .tile', { hasText: 'Термінал Ави' }); assert.match(await t.innerText(), /Мурчик|НОВЕ/); await t.tap();
   assert.equal(await p.locator('#term').isVisible(), true); await touch(p, '#termBack'); assert.equal(await p.locator('#term').isVisible(), false); assert.equal(await p.locator('#library').isVisible(), true); clean(p);
-  p = await open('news'); await p.waitForSelector('#newsTerm', { state: 'visible' }); await p.tap('#newsTerm'); assert.equal(await p.locator('#term').isVisible(), true); clean(p);
+  p = await open('news=term'); await p.waitForSelector('#news[data-ready="1"]'); await p.waitForSelector('#newsTerm', { state: 'visible' }); await p.tap('#newsTerm'); assert.equal(await p.locator('#term').isVisible(), true); clean(p);
   p = await open('term=2'); assert.equal((await st(p)).ep, 2); clean(p);
 });
 test('the logs say what happened: an episode finished, an episode left half way', async () => {
