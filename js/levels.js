@@ -365,18 +365,19 @@ $('updGo').addEventListener('click', () => {
 // The slides are plain markup in index.html (.nw-slide, their scenes are CSS); here is the paging, the bookmark and when it shows.
 // It comes by itself until the last slide has been seen, each time from the slide where she stopped, but gives up after
 // NEWS_SHOWS launches where she closed it. Leaving through a slide's own button is not closing: that show is not counted.
-const NEWS_KEY = 'dots', NEWS_SHOWS = 3;
-const NEWS_LAST = 'ava-trip'; // the news before this one: whoever has read it is shown only the new slide, and the whole set again later from the menu
+const NEWS_KEY = 'dots2', NEWS_SHOWS = 3;
+// 'dots' was the same slide, marked as read the moment it flashed up; so it is asked about once more under a new name
+const NEWS_LAST = ['ava-trip', 'dots']; // the news before this one: whoever has read it is shown only the new slide, and the whole set again later from the menu
 const NEWS_READ = 99; // stored in place of the count once she got to the end
 const news = (() => {
   const el = $('news'), card = el.querySelector('.news-card'), track = el.querySelector('.nw-track'), next = $('newsNext'), done = $('newsGo');
-  if (Number(store.get('polygame.news.' + NEWS_LAST, 0)) >= NEWS_READ && Number(store.get('polygame.news.' + NEWS_KEY, 0)) < NEWS_READ && ['dots', '', null].includes(new URLSearchParams(location.search).get('news'))) el.querySelectorAll('.nw-slide:not([data-id=dots])').forEach(s => s.remove());
+  if (NEWS_LAST.some(k => Number(store.get('polygame.news.' + k, 0)) >= NEWS_READ) && Number(store.get('polygame.news.' + NEWS_KEY, 0)) < NEWS_READ && ['dots', '', null].includes(new URLSearchParams(location.search).get('news'))) el.querySelectorAll('.nw-slide:not([data-id=dots])').forEach(s => s.remove());
   const slides = [...el.querySelectorAll('.nw-slide')], ids = slides.map(s => s.dataset.id), N = slides.length, LAST = N - 1;
   const CNT = 'polygame.news.' + NEWS_KEY, AT = CNT + '.at';
   const count = () => Number(store.get(CNT, 0)) || 0, mark = () => PG.clamp(Number(store.get(AT, 0)) || 0, 0, LAST);
   const KEPT = CNT + '.shown', GUARD = 420; // ms: the second tap of a double one must not press what was under the news
   let cur = 0, aim = -1, read = false, waiting = 0, holding = 0; // aim: the slide a tap asked for, while the track is still on its way
-  let counted = false, shown = false, fingers = 0, resting = 0, shield = null;
+  let counted = false, tallying = 0, shown = false, fingers = 0, resting = 0, shield = null;
   const seen = new Set(), told = new Set();
   const dots = slides.map((s, i) => {
     s.setAttribute('aria-label', `${i + 1} з ${N}`);
@@ -391,6 +392,12 @@ const news = (() => {
       im.hidden = false; im.decoding = 'async'; im.onerror = () => { im.hidden = true; }; im.src = `${im.dataset.src}?v=${PG.BUILD}`;
     }
   }
+  // A launch is counted once the news has been on the screen for a while or was closed by hand: iPhone may throw the page
+  // away a second after it came. For the same reason a single slide is read by its button or the cross, not by appearing.
+  function tally() {
+    if (!tallying) return; clearTimeout(tallying); tallying = 0; if (read) return;
+    const n = count() + 1; store.set(CNT, n); counted = n < NEWS_READ;
+  }
   const play = () => slides.forEach((s, i) => { s.classList.toggle('on', i === cur && !el.hidden && !document.hidden); s.inert = i !== cur; });
   function show(i) {
     const last = i === LAST, a = document.activeElement, had = a === next || a === done || (slides.some(s => s.contains(a)) && !slides[i].contains(a)); // the slide she leaves goes inert and would drop the focus
@@ -403,7 +410,7 @@ const news = (() => {
     if (last) holding = setTimeout(() => done.classList.remove('hold'), 500);
     if (had) (last ? done : next).focus({ preventScroll: true });
     el.querySelector('.nw-live').textContent = `${i + 1} з ${N}. ${slides[i].querySelector('.nw-title').textContent}`;
-    if (last && !read) { read = true; store.set(CNT, NEWS_READ); store.set(AT, 0); } else if (!read) store.set(AT, i);
+    if (last && !read && N > 1) { read = true; store.set(CNT, NEWS_READ); store.set(AT, 0); } else if (!read) store.set(AT, i);
     if (!told.has(i)) { told.add(i); PG.log('news_slide', { id: ids[i] }); }
   }
   // The turn is drawn here, not by scrollTo({behavior:'smooth'}): that one runs apart from the page, and a position set while
@@ -448,14 +455,14 @@ const news = (() => {
   });
   document.addEventListener('visibilitychange', () => { if (!el.hidden) play(); });
   function open(i, from) {
-    read = count() >= NEWS_READ; counted = false; shown = true; fingers = 0; setAim(-1); seen.clear(); told.clear(); for (let k = 0; k < i; k++) seen.add(k);
+    read = count() >= NEWS_READ; counted = false; clearTimeout(tallying); tallying = 0; shown = true; fingers = 0; setAim(-1); seen.clear(); told.clear(); for (let k = 0; k < i; k++) seen.add(k);
     if ($('newsRun')) $('newsRun').textContent = PG.savedRun() ? 'Продовжити' : 'У подорож';
     $('menu').inert = true; // the keyboard and a screen reader stay inside the sheet
     delete el.dataset.ready; el.classList.remove('keys'); el.classList.add('nw-wait'); el.hidden = false;
     // it appears while the finger is already on its way to the menu: that tap is not for the news
     clearTimeout(waiting); waiting = setTimeout(() => { el.classList.remove('nw-wait'); el.dataset.ready = '1'; }, PG.REDUCED ? 0 : 600);
     track.scrollLeft = i * track.clientWidth;
-    PG.sfx.pop(); PG.log('news_show', { key: NEWS_KEY, n: count(), from, at: i });
+    PG.sfx.pop(); PG.log('news_show', { key: NEWS_KEY, n: count() + (from === 'start' ? 1 : 0), from, at: i });
     show(i); (i === LAST ? done : next).focus({ preventScroll: true });
   }
   function guard() {
@@ -463,6 +470,8 @@ const news = (() => {
     el.after(shield); clearTimeout(shield.t); shield.t = setTimeout(() => shield.remove(), GUARD);
   }
   function close(how) {
+    if (how === 'act') { clearTimeout(tallying); tallying = 0; } else tally();
+    if (N === 1 && !read) { read = true; store.set(CNT, NEWS_READ); store.set(AT, 0); }
     el.hidden = true; $('menu').inert = false; guard(); clearTimeout(waiting); setAim(-1); el.classList.remove('nw-wait'); delete el.dataset.ready; play();
     PG.log('news_close', { how, at: cur, read: read ? 1 : 0 }); PG.sfx.pick(); refreshMenu();
   }
@@ -495,7 +504,7 @@ const news = (() => {
     start(q) {
       if (q.has('news')) { open(Math.max(0, ids.indexOf(q.get('news'))), 'link'); return; }
       if (justShown() || count() >= NEWS_SHOWS || G.state !== 'menu' || ['news', 'wish', 'shelf', 'term'].some(id => !$(id).hidden)) return; // she is quicker than the news: next time
-      const n = count() + 1; store.set(CNT, n); open(mark(), 'start'); counted = n < NEWS_READ;
+      open(mark(), 'start'); tallying = setTimeout(tally, 3000);
     }
   };
 })();
