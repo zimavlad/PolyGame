@@ -79,6 +79,13 @@ PG.arcade.register({
   twist: level => level === 1 ? 'Розминка: повільно й без пасток' : 'Нове: колода міняє напрям', // optional, see below
   icon(ctx, x, y, r) { /* optional tiny icon inside a circle of radius r (also rendered into the library tile) */ },
   thumb: 'img/...webp',           // optional: a picture for the library tile instead of icon()
+  oneFinger: true,                // optional, for drawing games: a second finger is ignored while the first is down
+  // optional, for a calm game without an end (see js/games/dots.js, «Кульки»):
+  endless: true,                  // no level, no goal line and no progress bar: goal() returns { count: Infinity, unit }
+  again: 'Нове поле',             // the text of the restart button in the pause
+  restart() {},                   // called before the restart: throw the saved field away here
+  note: () => 'Зібрано 240',      // the small line on the library tile
+  brief: level => 'Рівень 3 · 18 ходів', // the grey line of the intro card instead of the goal
   rush: false, path: false,       // optional: keep a long, calm game out of the endless-game rotation / the level path
   create(level, api) { /* api.level, api.fill (0..1 puzzle board fill) */ return inst; }
 });
@@ -91,10 +98,12 @@ inst = {
   progress: 0,          // count toward goal(level).count; the host ends the round as WON when progress reaches it
   over: null,           // set { won: false, cause: 'spike' } when the player fails; never set won:true yourself
   stats: {},            // optional numbers for telemetry
+  hud: '18 ходів',      // optional: the small line under the title while the round goes, instead of the progress
+  ready: true,          // optional, with endless: a saved field came back, so the intro card is skipped
   idle(dt, A) {},       // optional: animates during the intro card and pause
   start() {},           // optional: called on the first tap (that tap is ALSO passed to tap())
   tap(x, y) {},         // pointer down anywhere in the arena (or Space/Enter, with the arena centre)
-  move(x, y) {}, up(x, y) {},   // optional
+  move(x, y) {}, up(x, y, cancel) {}, // optional; cancel is true when the system took the touch away: undo, do not act
   update(dt, A) {},     // every frame while playing, and ~0.9 s after the round ends (animate the death/win)
   win() {},             // optional: called once when the goal is reached (stop spawning hazards, celebrate)
   draw(ctx, A) {}       // paint the whole arena: background first, then the game. The host clips to A.

@@ -187,7 +187,7 @@ function buzz(pattern) {
 // Detailed play log for tuning the game, sent to our collector. Events queue in localStorage
 // while offline, go out in batches, and the rest is handed to sendBeacon when the app hides.
 const LOG_URL = 'https://polygame-logs.91.99.8.73.sslip.io/e';
-const LOG_ON = (() => { try { return window.top === window.self && !/[?&]nolog\b/.test(location.search); } catch (e) { return false; } })();
+const LOG_ON = (() => { try { return window.top === window.self && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !/[?&]nolog\b/.test(location.search); } catch (e) { return false; } })();
 const LOG = (() => {
   const rid = () => {
     try { return Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(16).padStart(2, '0')).join(''); }
@@ -1020,6 +1020,7 @@ function startArcade(id, opts = {}) {
   drag = null; chain = null;
   buzz(HAP.double); sfx.rush();
   LOG.ev('arcade_start', { id, level, from: AR.from, goal: goal.count, fill: Math.round(boardFill() * 100) / 100 });
+  if (def.endless && AR.inst.ready) { AR.sub = 'play'; AR.startAt = now; } // an endless game she knows goes on where she left it
 }
 function arcCall(name, ...args) {
   const f = AR.inst && AR.inst[name];
@@ -1121,7 +1122,7 @@ function drawArcade() {
   try { AR.inst.draw(ctx, A); } catch (e) { logErr(e.message, d.id + '.draw', 0, 0, e.stack); AR.inst.over = AR.inst.over || { won: false, cause: 'error' }; }
   ctx.restore();
   const cx = A.x + A.w / 2;
-  if (AR.sub === 'play' || AR.sub === 'ending') {
+  if ((AR.sub === 'play' || AR.sub === 'ending') && !d.endless) {
     const p = clamp(AR.inst.progress / AR.goal.count, 0, 1), bw = A.w - 48, bx = A.x + 24, by = A.y + A.h - 14;
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; rrect(bx, by, bw, 6, 3); ctx.fill();
     ctx.fillStyle = d.accent || PAL[3]; rrect(bx, by, Math.max(6, bw * p), 6, 3); ctx.fill();
@@ -1147,7 +1148,7 @@ function drawArcade() {
     ctx.fillStyle = rgba(d.accent || PAL[3], 0.14); rrect(cx - fw / 2, y - 9, fw, 18, 9); ctx.fill();
     txt(fam, cx, y, 11, d.accent || PAL[3], { font: FB, weight: 900 });
     txt(d.title, cx, y + 32, Math.min(26, cw * 0.09), INK, { font: FD, max: cw - 24 });
-    txt(`Рівень ${AR.level} · Ціль: ${AR.goal.count} ${AR.goal.unit}`, cx, y + 62, 14, SOFT, { font: FB, weight: 900, max: cw - 24 });
+    txt(d.brief ? d.brief(AR.level) : `Рівень ${AR.level} · Ціль: ${AR.goal.count} ${AR.goal.unit}`, cx, y + 62, 14, SOFT, { font: FB, weight: 900, max: cw - 24 });
     howto.forEach((h, i) => txt(h, cx, y + 90 + i * 22, 14.5, INK, { font: FB, weight: 800, max: cw - 24 }));
     if (tw) { // what this level adds, so progress is seen and not only felt
       const ty = y + 92 + howto.length * 22 + 6;
@@ -1655,7 +1656,7 @@ function drawHUD() {
   if (G.mode === 'solo') {
     if (AR.def) {
       txt(AR.def.title, W / 2, rowY, clamp(hh * 0.24, 20, 30), INK, { font: FD, max: hw - 40 });
-      txt(`${AR.def.family || 'Аркада'} · ${Math.min(AR.inst ? AR.inst.progress : 0, AR.goal.count)}/${AR.goal.count} ${AR.goal.unit}`, W / 2, Math.min(y0 + hh - 14, L.arena.y - 12), 13.5, SOFT, { font: FB, weight: 800, max: hw });
+      txt(AR.inst && AR.inst.hud || `${AR.def.family || 'Аркада'} · ${Math.min(AR.inst ? AR.inst.progress : 0, AR.goal.count)}/${AR.goal.count} ${AR.goal.unit}`, W / 2, Math.min(y0 + hh - 14, L.arena.y - 12), 13.5, SOFT, { font: FB, weight: 800, max: hw });
     }
     return;
   }
@@ -1817,7 +1818,13 @@ cv.addEventListener('pointerdown', e => {
     if (nearest === sb) { muted = !muted; store.set('polygame.muted', muted); musicButton(); if (!muted) { audioInit(); sfx.pick(); } LOG.ev('toggle', { what: 'sound', on: !muted }); return; }
     haptics = !haptics; store.set('polygame.haptics', haptics); if (haptics) buzz(HAP.double); LOG.ev('toggle', { what: 'haptics', on: haptics }); return;
   }
-  if (G.state === 'arcade') { activeId = e.pointerId; arcadeTap(x, y); return; }
+  if (G.state === 'arcade') {
+    if (AR.sub === 'play' && AR.def.oneFinger) { // drawing: a second finger must not take the line away from the first
+      if (activeId !== null && activeId !== e.pointerId) return;
+      try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    activeId = e.pointerId; arcadeTap(x, y); return;
+  }
   if (G.state !== 'puzzle' || now < G.busyUntil || activeId !== null) return;
   if (G.lvl && G.lvl.intro) { if (now - G.lvl.introAt > 0.35) { G.lvl.intro = false; sfx.pick(); LOG.ev('level_go', { n: G.lvl.n }); } return; }
   const slot = traySlotAt(x, y);
@@ -1849,7 +1856,7 @@ function release(e, cancel) {
   activeId = null;
   const { x, y } = pt(e);
   if (G.state === 'ad') { adPointer('up', x, y); return; }
-  if (G.state === 'arcade') { if (AR.sub === 'play') arcCall('up', x, y); return; }
+  if (G.state === 'arcade') { if (AR.sub === 'play') arcCall('up', x, y, cancel); return; }
   if (drag) {
     const d = drag; drag = null;
     lastDragMs = Math.round((now - d.t0) * 1000);
@@ -1896,7 +1903,7 @@ let pausedFrom = null;
 function openPause() {
   if (G.state !== 'puzzle' && G.state !== 'arcade') return;
   pausedFrom = G.state;
-  $('restart').textContent = 'Почати заново'; $('restart').dataset.sure = '';
+  $('restart').textContent = pausedFrom === 'arcade' && AR.def && AR.def.again || 'Почати заново'; $('restart').dataset.sure = '';
   if (G.state === 'arcade' && AR.sub === 'play') AR.sub = 'paused';
   G.state = 'paused'; drag = null; chain = null; activeId = null;
   $('pauseInfo').textContent = G.mode === 'level' && G.lvl ? `Рівень ${G.lvl.n}` : G.mode === 'solo' ? 'Ігротека' : 'Подорож з Авою';

@@ -254,7 +254,8 @@ function iconFor(d) {
     return (ICONS[d.id] = c.toDataURL());
   } catch (e) { return null; }
 }
-const NEW_GAMES = ['avawalk', 'avasniff', 'avamerge', 'piano', 'bakery', 'bolts', 'paint'];
+const WISHED = ['dots', 'avadots']; // the games she asked for stand first
+const NEW_GAMES = [...WISHED, 'avawalk', 'avasniff', 'avamerge', 'piano', 'bakery', 'bolts', 'paint'];
 function tile(icoColor, icoText, title, sub, onClick, img, isNew) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'tile';
@@ -268,13 +269,14 @@ function tile(icoColor, icoText, title, sub, onClick, img, isNew) {
 function openLibrary() {
   const A = $('libArcade'), M = $('libMinis'), N = $('libNew');
   A.innerHTML = ''; M.innerHTML = ''; N.innerHTML = '';
-  const seen = store.get('polygame.played', {}) || {};
+  const seen = store.get('polygame.played', {}) || {}, wished = [];
   for (const d of PG.arcade.list()) {
     const isNew = NEW_GAMES.includes(d.id);
-    const t = tile(d.accent || '#7765EE', d.title[0], d.title, `${d.family || 'Аркада'} · рівень ${PG.arcade.level(d.id)}`, () => { seen[d.id] = 1; store.set('polygame.played', seen); playSolo(d.id); }, d.thumb || iconFor(d), isNew && !seen[d.id]);
-    (isNew ? N : A).appendChild(t);
+    const t = tile(d.accent || '#7765EE', d.title[0], d.title, d.note ? d.note() : `${d.family || 'Аркада'} · рівень ${PG.arcade.level(d.id)}`, () => { seen[d.id] = 1; store.set('polygame.played', seen); playSolo(d.id); }, d.thumb || iconFor(d), isNew && !seen[d.id]);
+    if (WISHED.includes(d.id)) wished.push(t); else (isNew ? N : A).appendChild(t);
   }
   if (PG.term) N.prepend(tile('#231F36', '>', 'Термінал Ави', PG.term.teaser(), () => { seen.term3 = 1; store.set('polygame.played', seen); PG.sfx.pick(); PG.term.open(); }, PG.term.icon(), !seen.term3));
+  for (const t of wished.reverse()) N.prepend(t);
   for (const d of PG.ads.list()) {
     M.appendChild(tile('#F5B12E', d.title[0], d.title, d.hook || '', () => playMini(d.id)));
   }
@@ -283,6 +285,7 @@ function openLibrary() {
   PG.log('library_open', {});
 }
 function openNewGames() { openLibrary(); requestAnimationFrame(() => { const n = $('libNew'); if (n) n.scrollIntoView({ block: 'start' }); }); }
+const played = id => { const seen = store.get('polygame.played', {}) || {}; seen[id] = 1; store.set('polygame.played', seen); };
 function playSolo(id) {
   PG.__lastSolo = id;
   showOverlay(null);
@@ -328,7 +331,7 @@ $('resume').addEventListener('click', () => PG.closePause());
 $('pauseMenu').addEventListener('click', () => goMenu());
 $('restart').addEventListener('click', () => {
   if (G.lvl) { startLevel(G.lvl.n); return; }
-  if (G.mode === 'solo' && PG.__lastSolo) { playSolo(PG.__lastSolo); return; }
+  if (G.mode === 'solo' && PG.__lastSolo) { const d = PG.arcade.get(PG.__lastSolo); if (d && d.restart) d.restart(); playSolo(PG.__lastSolo); return; }
   // a long run is not thrown away by one stray tap
   const b = $('restart');
   if (G.placements >= 30 && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Точно? Партія зникне'; PG.sfx.back(); return; }
@@ -362,10 +365,12 @@ $('updGo').addEventListener('click', () => {
 // The slides are plain markup in index.html (.nw-slide, their scenes are CSS); here is the paging, the bookmark and when it shows.
 // It comes by itself until the last slide has been seen, each time from the slide where she stopped, but gives up after
 // NEWS_SHOWS launches where she closed it. Leaving through a slide's own button is not closing: that show is not counted.
-const NEWS_KEY = 'ava-trip', NEWS_SHOWS = 3;
+const NEWS_KEY = 'dots', NEWS_SHOWS = 3;
+const NEWS_LAST = 'ava-trip'; // the news before this one: whoever has read it is shown only the new slide, and the whole set again later from the menu
 const NEWS_READ = 99; // stored in place of the count once she got to the end
 const news = (() => {
   const el = $('news'), card = el.querySelector('.news-card'), track = el.querySelector('.nw-track'), next = $('newsNext'), done = $('newsGo');
+  if (Number(store.get('polygame.news.' + NEWS_LAST, 0)) >= NEWS_READ && Number(store.get('polygame.news.' + NEWS_KEY, 0)) < NEWS_READ && ['dots', '', null].includes(new URLSearchParams(location.search).get('news'))) el.querySelectorAll('.nw-slide:not([data-id=dots])').forEach(s => s.remove());
   const slides = [...el.querySelectorAll('.nw-slide')], ids = slides.map(s => s.dataset.id), N = slides.length, LAST = N - 1;
   const CNT = 'polygame.news.' + NEWS_KEY, AT = CNT + '.at';
   const count = () => Number(store.get(CNT, 0)) || 0, mark = () => PG.clamp(Number(store.get(AT, 0)) || 0, 0, LAST);
@@ -378,6 +383,7 @@ const news = (() => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'nw-dot'; b.setAttribute('aria-label', `Слайд ${i + 1} з ${N}`);
     b.addEventListener('click', () => go(i)); el.querySelector('.nw-dots').appendChild(b); return b;
   });
+  if (N === 1) { el.classList.add('alone'); el.querySelector('.nw-dots').classList.add('one'); done.textContent = 'Грати'; } // one piece of news: the big button is its button
   // pictures come with the slide and its neighbours, by the same addresses as the rest of the game's art; a missing one leaves the colours
   function pics(i) {
     for (const s of slides.slice(Math.max(0, i - 1), i + 2)) for (const im of s.querySelectorAll('img')) {
@@ -443,7 +449,7 @@ const news = (() => {
   document.addEventListener('visibilitychange', () => { if (!el.hidden) play(); });
   function open(i, from) {
     read = count() >= NEWS_READ; counted = false; shown = true; fingers = 0; setAim(-1); seen.clear(); told.clear(); for (let k = 0; k < i; k++) seen.add(k);
-    $('newsRun').textContent = PG.savedRun() ? 'Продовжити' : 'У подорож';
+    if ($('newsRun')) $('newsRun').textContent = PG.savedRun() ? 'Продовжити' : 'У подорож';
     $('menu').inert = true; // the keyboard and a screen reader stay inside the sheet
     delete el.dataset.ready; el.classList.remove('keys'); el.classList.add('nw-wait'); el.hidden = false;
     // it appears while the finger is already on its way to the menu: that tap is not for the news
@@ -462,12 +468,13 @@ const news = (() => {
   }
   const leave = how => { close(how); PG.buzz(PG.HAP.light); if (el.classList.contains('keys')) $('btnNews').focus({ preventScroll: true }); };
   next.addEventListener('click', () => go((aim < 0 ? cur : aim) + 1));
-  done.addEventListener('click', () => leave('go'));
+  done.addEventListener('click', () => { if (N === 1) slides[0].querySelector('.nw-act').click(); else leave('go'); });
   $('newsX').addEventListener('click', () => leave('x'));
-  const act = (id, fn) => $(id).addEventListener('click', () => {
+  const act = (id, fn) => $(id) && $(id).addEventListener('click', () => {
     PG.log('news_act', { id: ids[cur] }); if (!read) { store.set(AT, cur + 1); if (counted) store.set(CNT, count() - 1); } // this one she has read, the rest she still wants to see
     close('act'); fn();
   });
+  act('newsDots', () => { played('dots'); playSolo('dots'); });
   act('newsTrip', continueEndless); act('newsRun', continueEndless); act('newsPath', openMap); act('newsWish', () => openWish('news'));
   act('newsShelf', () => { if (PG.trip) PG.trip.openShelf('menu'); });
   act('newsTerm', () => { if (PG.term) PG.term.open(); });
@@ -504,9 +511,11 @@ function wishSent(w) { // still in the outgoing log queue means it has not reach
   const q = store.get('polygame.logq', []);
   return !(Array.isArray(q) && q.some(e => e && e.e === 'wish' && e.at === w.t));
 }
-// Answers live in wishes.json next to the game: { "replies": [{ "t": <the wish's "at" from the log>, "text": "...", "done": true }] }
+// Answers live in wishes.json next to the game: { "replies": [{ "t": <the wish's "at" from the log>, "text": "...", "done": true, "play": "<game id>" }] }
+// A wish can be answered twice: "on its way" and then "done". The second answer is news again.
 let replies = [];
-const newReplies = () => { const seen = store.get('polygame.repliesSeen', []) || []; return replies.filter(r => !seen.includes(r.t) && wishes().some(w => w.t === r.t)); };
+const replyKey = r => r.done ? r.t + '!' : r.t;
+const newReplies = () => { const seen = store.get('polygame.repliesSeen', []) || []; return replies.filter(r => !seen.includes(replyKey(r)) && wishes().some(w => w.t === r.t)); };
 function markReplies() { $('wishInfo').textContent = newReplies().length ? '💌 Є відповідь на твоє бажання!' : 'Напиши, що додати в гру'; }
 async function checkReplies() {
   if (!wishes().length || !/^https?:$/.test(location.protocol)) return;
@@ -525,8 +534,8 @@ function renderWishes() {
     const d = new Date(w.t);
     sm.textContent = d.toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' }) + ' · ' + (wishSent(w) ? 'надіслано ✓' : 'надішлеться, коли буде інтернет');
     li.appendChild(sm);
-    const a = replies.find(r => r.t === w.t);
-    if (a) { const p = document.createElement('p'); p.className = 'wish-reply'; p.textContent = (a.done ? '✅ ' : '💌 ') + a.text; li.appendChild(p); }
+    const all = replies.filter(r => r.t === w.t), a = all.find(r => r.done) || all[all.length - 1];
+    if (a) { const p = document.createElement('p'); p.className = 'wish-reply'; p.textContent = (a.done ? '✅ ' : '💌 ') + a.text; li.appendChild(p); if (a.done && PG.arcade.get(a.play)) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wish-play'; b.textContent = 'Грати'; b.addEventListener('click', () => { $('wishText').blur(); $('wish').hidden = true; wishKb(); PG.sfx.pick(); played(a.play); playSolo(a.play); }); li.appendChild(b); } }
     ul.appendChild(li);
   }
 }
@@ -540,10 +549,12 @@ function openWish(from) {
   $('wishForm').hidden = false; $('wishDone').hidden = true;
   $('wishText').value = store.get('polygame.wishDraft', '') || '';
   wishInput(); renderWishes();
-  if (replies.length) store.set('polygame.repliesSeen', replies.map(r => r.t)); markReplies();
+  const fresh = newReplies(); // she came for the answer: no keyboard over it
+  if (replies.length) store.set('polygame.repliesSeen', replies.map(replyKey)); markReplies();
   $('wish').hidden = false; PG.sfx.pop(); PG.buzz(PG.HAP.light);
   PG.log('wish_open', { from });
-  setTimeout(() => $('wishText').focus(), 350);
+  if (fresh.length) { const p = $('wishList').querySelector('.wish-reply'); if (p) p.parentElement.scrollIntoView({ block: 'end' }); }
+  else setTimeout(() => $('wishText').focus(), 350);
 }
 function sendWish() {
   const text = $('wishText').value.trim().slice(0, WISH_MAX);

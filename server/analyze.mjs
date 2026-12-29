@@ -104,7 +104,14 @@ for (const [id, list] of Object.entries(byGame)) {
   const won = list.filter(e => e.won).length;
   line(id, `${won}/${list.length} won · max level ${Math.max(...list.map(e => e.level))} · progress ${r1(avg(list.map(e => e.progress / Math.max(1, e.goal))) * 100)}% of goal · ${r1(avg(list.map(e => e.sec)))} s · causes ${JSON.stringify(count(list.filter(e => !e.won), e => e.cause || '?'))}`);
 }
-if (!ae.length) console.log('  none');
+// a game without an end has no rounds to count: starts, minutes on screen and the best it has told us
+const endless = [...new Set(by('arcade_start').map(e => e.id))].filter(id => !byGame[id] && by(id).length);
+for (const id of endless) {
+  const list = by(id), top = k => Math.max(...list.map(e => e[k] || 0));
+  line(id, `${by('arcade_start').filter(e => e.id === id).length} start(s) · ${r1(by('perf').filter(e => e.mod === id).length * 0.5)} min · balls ${top('total')} · longest ${top('line')} · squares ${top('loops')}`);
+}
+for (const [id, n] of Object.entries(count(by('arcade_start').filter(e => !byGame[e.id] && !endless.includes(e.id)), e => e.id))) line(id, `${n} start(s), no round finished · ${r1(by('perf').filter(e => e.mod === id).length * 0.5)} min`);
+if (!ae.length && !by('arcade_start').length) console.log('  none');
 
 head('Ad mini-games');
 const shows = by('ad_show'), dones = by('ad_done'), closes = by('ad_close');

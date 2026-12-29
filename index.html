@@ -155,6 +155,7 @@ button{font:inherit;color:inherit}
 .wish.kb .wish-past,.wish.kb #wishClose{display:none}
 .wish.kb .news-card{padding-bottom:12px}
 .wish.kb textarea{height:clamp(64px,16vh,130px)}
+.wish .news-card{border:3px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(120deg,var(--coral),var(--amber),var(--teal),var(--violet)) border-box}.wish .news-card::before{content:none} /* a frame of its own: the other one scrolls away with a long list */
 .wish-body{padding:0 20px}
 .wish-sub{margin:12px 0 10px;color:var(--ink-soft);font-weight:800;font-size:14px;line-height:1.35}
 .wish textarea{display:block;width:100%;box-sizing:border-box;resize:none;border:2px solid var(--line);border-radius:18px;padding:12px 14px;font:800 16px/1.35 var(--font-body);color:var(--ink);background:var(--chip);user-select:text;-webkit-user-select:text;touch-action:auto;outline:none}
@@ -162,6 +163,7 @@ button{font:inherit;color:inherit}
 .wish-count{margin:4px 2px 12px;text-align:right;color:var(--ink-soft);font-weight:800;font-size:11px;opacity:.7}
 .wish-big{margin:16px 0 0;font-family:var(--font-display);font-weight:800;font-size:24px}
 .wish-done .btn{margin-top:4px}
+.wish-play{display:block;margin:8px 0 2px;height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--teal);color:#fff;font-family:var(--font-display);font-weight:800;font-size:14px;cursor:pointer}
 .wish-reply{margin:6px 0 0;padding:8px 10px;border-radius:12px;background:#E3F6F1;font-size:14px;font-weight:800}
 .wish-past{margin:16px 20px 0;border-top:2px solid var(--line);padding-top:10px}
 .wish-h{margin:0 0 6px;font-weight:900;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
@@ -387,6 +389,7 @@ button{font:inherit;color:inherit}
 [data-id=term],[data-on=term],[data-id=save],[data-on=save]{--a:#7765EE;--at:#5546C9;--as:#ECE9FD}
 [data-id=path],[data-on=path]{--a:#F2615E;--at:#B93532;--as:#FDE9E8}
 [data-id=ava],[data-on=ava]{--a:#3E9BF0;--at:#1A62AB;--as:#E4F1FD}
+[data-id=dots],[data-on=dots]{--a:#7765EE;--at:#5546C9;--as:#ECE9FD}
 [data-id=wish],[data-on=wish]{--a:#F47FB0;--at:#B0356B;--as:#FDEAF2}
 .nw-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:flex-start;padding:12px 20px 2px}
 .nw-tag{background:var(--as);color:var(--at);font-weight:900;font-size:12px;line-height:14px;letter-spacing:.08em;padding:4px 10px;border-radius:999px}
@@ -430,6 +433,23 @@ button{font:inherit;color:inherit}
 .b9 b::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--c);opacity:.14}
 .b9 b::after{content:"";width:78%;height:78%;border-radius:50%;background:radial-gradient(circle at 34% 33%,rgba(255,255,255,.34) 0 15%,transparent 17%),var(--c)}
 .ct{--c:var(--teal)}.cc{--c:var(--coral)}.ca{--c:var(--amber)}.cv{--c:var(--violet)}
+/* 0. the balls: a square closes, its colour goes and new ones grow */
+.nw-dots.one,.alone .nw-act{visibility:hidden}
+.s-dots{background:linear-gradient(160deg,#ECE9FD,#CFC8FA)}
+.s-dots .nw-stage{bottom:calc((100% - 200px)*.35)}
+.s-dots .dg{position:absolute;left:40px;bottom:10px;width:160px;height:120px;padding:8px;border-radius:20px;background:#fff;box-shadow:0 8px 18px rgba(39,48,63,.16);display:grid;grid-template:repeat(3,40px)/repeat(4,40px)}
+.s-dots .dg b{position:relative;z-index:1;margin:6px;border-radius:50%;background:radial-gradient(circle at 34% 33%,rgba(255,255,255,.34) 0 15%,transparent 17%),var(--c)}
+.s-dots .dg svg{position:absolute;left:8px;top:8px;width:160px;height:120px;fill:none;stroke:var(--violet);stroke-width:7;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:100 100}
+.s-dots .hop{opacity:0}
+.on .s-dots .dg svg{animation:nwSq 5s infinite}
+.on .s-dots .q{animation:nwBall 5s infinite}
+.on .s-dots .nap{transform-origin:50% 100%;animation:nwNap 5s ease-in-out infinite}
+.on .s-dots .idle{animation:nwDotSit 5s steps(1) infinite}.on .s-dots .hop{animation:nwDotHop 5s steps(1) infinite}
+@keyframes nwSq{0%,8%{stroke-dashoffset:100;opacity:0}9%{opacity:1}36%{stroke-dashoffset:0;opacity:1}42%,100%{stroke-dashoffset:0;opacity:0}}
+@keyframes nwBall{0%,36%{transform:none}40%{transform:scale(1.15)}46%,62%{transform:scale(0)}71%{transform:scale(1.12)}76%,100%{transform:none}}
+@keyframes nwNap{0%,100%{transform:none}25%{transform:scale(.99,1.02)}41%{transform:none}44%{transform:scale(1.05,.94)}48%{transform:none}75%{transform:scale(.99,1.02)}}
+@keyframes nwDotSit{0%{opacity:1}42%{opacity:0}71%,100%{opacity:1}}
+@keyframes nwDotHop{0%{opacity:0}42%{opacity:1}71%,100%{opacity:0}}
 /* 1. the journey: the row goes, the biscuit comes up and flies to Ava */
 .s-trip{background:linear-gradient(160deg,#DDF5EE,#BFE9DD)}
 .s-trip .nw-bg{object-position:50% 100%}
@@ -661,9 +681,13 @@ button{font:inherit;color:inherit}
     <div class="news-card" role="dialog" aria-modal="true" aria-label="Новини">
       <button id="newsX" class="nw-x" type="button" aria-label="Закрити"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>
       <div class="nw-track" role="group" aria-roledescription="карусель" aria-label="Новини">
+        <section class="nw-slide" data-id="dots" role="group">
+          <div class="nw-scene s-dots" aria-hidden="true"><div class="nw-stage"><div class="dg"><b class="cc"></b><b class="ct"></b><b class="ca"></b><b class="cc"></b><b class="ct"></b><b class="cv q"></b><b class="cv q"></b><b class="ca"></b><b class="cc"></b><b class="cv q"></b><b class="cv q"></b><b class="ct"></b><svg viewBox="0 0 160 120"><path pathLength="100" d="M60 60H100V100H60Z"/></svg></div><img class="nap o" style="--x:64;--y:137;--w:80" data-src="img/mira/nap.webp" alt="" draggable="false"><div class="nw-ava" style="--x:264;--y:18"><i class="nw-sh"></i><span class="nw-strip idle"><img data-src="img/ava/anim/idle.webp" alt="" draggable="false"></span><span class="nw-strip hop"><img data-src="img/ava/anim/hop.webp" alt="" draggable="false"></span><img class="nw-still" style="--h:91" data-src="img/ava/happy.webp" alt="" draggable="false"></div></div></div>
+          <div class="nw-body"><span class="nw-tag">ТВОЄ БАЖАННЯ</span><h2 class="nw-title">Кульки тепер окремо!</h2><p class="nw-text">У «Кульках» збирай лінії та квадрати, скільки хочеш. А в «Кульках Ави» є рівні: Міра заснула просто на полі, і хтось має її розбудити.</p><button id="newsDots" class="nw-act" type="button">До кульок</button></div>
+        </section>
         <section class="nw-slide" data-id="trip" role="group">
           <div class="nw-scene s-trip" aria-hidden="true"><img class="nw-bg" data-src="img/walk/bg_park.webp" alt="" draggable="false"><div class="nw-stage"><div class="b9"><i></i><i></i><i></i><i></i><i></i><i></i><i><b class="ct"></b></i><i><img class="shade" data-src="img/treats/biscuit.webp" alt="" draggable="false"><b class="cc"></b><span class="ring"></span></i><i><b class="ca"></b></i></div><div class="nw-ava" style="--x:262;--y:17"><i class="nw-sh"></i><div class="dir"><span class="nw-strip dig"><img data-src="img/ava/anim/dig.webp" alt="" draggable="false"></span><span class="nw-strip idle"><img data-src="img/ava/anim/idle.webp" alt="" draggable="false"></span><img class="nw-still" style="--h:93" data-src="img/ava/happy.webp" alt="" draggable="false"></div></div><img class="got o" style="--x:78;--y:32;--w:34" data-src="img/treats/biscuit.webp" alt="" draggable="false"></div><span class="place-tag">Парк</span></div>
-          <div class="nw-body"><span class="nw-tag">ПОЛЮ, ТУТ 7 НОВИН</span><h2 class="nw-title">Подорож з Авою</h2><p class="nw-text">Це колишня «Нескінченна», тільки тепер ми йдемо парком, пляжем і двором. Під полем щось закопано: очисти ту клітинку, і я викопаю.</p><button id="newsTrip" class="nw-act" type="button">У подорож</button></div>
+          <div class="nw-body"><span class="nw-tag">І ЩЕ 7 НОВИН</span><h2 class="nw-title">Подорож з Авою</h2><p class="nw-text">Це колишня «Нескінченна», тільки тепер ми йдемо парком, пляжем і двором. Під полем щось закопано: очисти ту клітинку, і я викопаю.</p><button id="newsTrip" class="nw-act" type="button">У подорож</button></div>
         </section>
         <section class="nw-slide" data-id="shelf" role="group">
           <div class="nw-scene s-shelf" aria-hidden="true"><div class="nw-stage"><div class="cells o" style="--x:104;--y:20"><i><img class="dark" data-src="img/finds/stick.webp" alt="" draggable="false"><img class="col" data-src="img/finds/stick.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/treats/ball.webp" alt="" draggable="false"><img class="col" data-src="img/treats/ball.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/finds/shell.webp" alt="" draggable="false"><img class="col" data-src="img/finds/shell.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/finds/starfish.webp" alt="" draggable="false"><img class="col" data-src="img/finds/starfish.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/treats/bear.webp" alt="" draggable="false"><img class="col" data-src="img/treats/bear.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/finds/sock.webp" alt="" draggable="false"><img class="col" data-src="img/finds/sock.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/treats/chicken.webp" alt="" draggable="false"><img class="col" data-src="img/treats/chicken.webp" alt="" draggable="false"></i><i><img class="dark" data-src="img/finds/tag.webp" alt="" draggable="false"><img class="col" data-src="img/finds/tag.webp" alt="" draggable="false"><span class="shine"></span></i></div><div class="nw-ava" style="--x:58;--y:20"><i class="nw-sh"></i><span class="nw-strip hop"><img data-src="img/ava/anim/hop.webp" alt="" draggable="false"></span><img class="nw-still" style="--h:93" data-src="img/ava/happy.webp" alt="" draggable="false"></div></div><div class="nw-chip"><img data-src="img/treats/bed.webp" alt="" draggable="false"><div class="cnt"><div><span>0/24</span><span>1/24</span><span>2/24</span><span>3/24</span><span>4/24</span><span>5/24</span><span>6/24</span><span>7/24</span><span>8/24</span><span>8/24</span><span>8/24</span></div></div></div></div>
@@ -749,7 +773,7 @@ button{font:inherit;color:inherit}
     <div class="panel">
       <div class="bar"><button id="libBack" class="icon-btn" type="button" aria-label="Назад">←</button><h2>Ігротека</h2><span id="libBones" class="meta" title="Кісточки на допомогу в іграх">🦴 0</span></div>
       <div class="scroll">
-        <p class="section">Нове ✨<small>Ігри з Авою та ще чотири нові.</small></p>
+        <p class="section">Нове ✨<small>Кульки на твоє бажання, ігри з Авою та інші.</small></p>
         <div id="libNew" class="grid"></div>
         <p class="section">Аркади<small>У кожної свої рівні: перший легкий, далі складніше.</small></p>
         <div id="libArcade" class="grid"></div>
@@ -815,33 +839,34 @@ button{font:inherit;color:inherit}
 </div>
 <canvas id="ground" aria-hidden="true"></canvas>
 
-<script>const BUILD = '20261223135700';</script>
-<script src="js/core.js?v=20261223135700"></script>
-<script src="js/ava.js?v=20261223135700"></script>
-<script src="js/trip.js?v=20261223135700"></script>
-<script src="js/games/spike.js?v=20261223135700"></script>
-<script src="js/games/stack.js?v=20261223135700"></script>
-<script src="js/games/knife.js?v=20261223135700"></script>
-<script src="js/games/zigzag.js?v=20261223135700"></script>
-<script src="js/games/colorswitch.js?v=20261223135700"></script>
-<script src="js/games/flappy.js?v=20261223135700"></script>
-<script src="js/games/timber.js?v=20261223135700"></script>
-<script src="js/games/foodhunt.js?v=20261223135700"></script>
-<script src="js/games/avawalk.js?v=20261223135700"></script>
-<script src="js/games/avasniff.js?v=20261223135700"></script>
-<script src="js/games/avamerge.js?v=20261223135700"></script>
-<script src="js/games/bolts.js?v=20261223135700"></script>
-<script src="js/games/piano.js?v=20261223135700"></script>
-<script src="js/games/bakery.js?v=20261223135700"></script>
-<script src="js/games/paint.js?v=20261223135700"></script>
-<script src="js/minis/popit.js?v=20261223135700"></script>
-<script src="js/minis/pin.js?v=20261223135700"></script>
-<script src="js/minis/memory.js?v=20261223135700"></script>
-<script src="js/minis/mole.js?v=20261223135700"></script>
-<script src="js/minis/sudoku4.js?v=20261223135700"></script>
-<script src="js/minis/watersort.js?v=20261223135700"></script>
-<script src="js/minis/ppo.js?v=20261223135700"></script>
-<script src="js/levels.js?v=20261223135700"></script>
-<script src="js/term.js?v=20261223135700"></script>
+<script>const BUILD = '20261229122800';</script>
+<script src="js/core.js?v=20261229122800"></script>
+<script src="js/ava.js?v=20261229122800"></script>
+<script src="js/trip.js?v=20261229122800"></script>
+<script src="js/games/spike.js?v=20261229122800"></script>
+<script src="js/games/stack.js?v=20261229122800"></script>
+<script src="js/games/knife.js?v=20261229122800"></script>
+<script src="js/games/zigzag.js?v=20261229122800"></script>
+<script src="js/games/colorswitch.js?v=20261229122800"></script>
+<script src="js/games/flappy.js?v=20261229122800"></script>
+<script src="js/games/timber.js?v=20261229122800"></script>
+<script src="js/games/foodhunt.js?v=20261229122800"></script>
+<script src="js/games/avawalk.js?v=20261229122800"></script>
+<script src="js/games/avasniff.js?v=20261229122800"></script>
+<script src="js/games/avamerge.js?v=20261229122800"></script>
+<script src="js/games/bolts.js?v=20261229122800"></script>
+<script src="js/games/piano.js?v=20261229122800"></script>
+<script src="js/games/bakery.js?v=20261229122800"></script>
+<script src="js/games/paint.js?v=20261229122800"></script>
+<script src="js/games/dots.js?v=20261229122800"></script>
+<script src="js/minis/popit.js?v=20261229122800"></script>
+<script src="js/minis/pin.js?v=20261229122800"></script>
+<script src="js/minis/memory.js?v=20261229122800"></script>
+<script src="js/minis/mole.js?v=20261229122800"></script>
+<script src="js/minis/sudoku4.js?v=20261229122800"></script>
+<script src="js/minis/watersort.js?v=20261229122800"></script>
+<script src="js/minis/ppo.js?v=20261229122800"></script>
+<script src="js/levels.js?v=20261229122800"></script>
+<script src="js/term.js?v=20261229122800"></script>
 </body>
 </html>

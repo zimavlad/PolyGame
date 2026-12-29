@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { open, test, run, releaseNewBuild, BASE } from './lib.mjs';
 
-const IDS = ['trip', 'shelf', 'term', 'path', 'ava', 'save', 'wish'], KEY = 'polygame.news.ava-trip';
+const IDS = ['dots', 'trip', 'shelf', 'term', 'path', 'ava', 'save', 'wish'], KEY = 'polygame.news.dots', OLD = 'polygame.news.ava-trip', N = IDS.length, LAST = N - 1;
+const no = id => IDS.indexOf(id);
 const BACK = { 'polygame.games': '3', [KEY]: '0' }; // she has played before and has not seen this news
 const READ = { 'polygame.games': '3' };             // she has read it (the shared helper stores 99)
 const RUN = { v: 1, grid: Array.from({ length: 9 }, (_, r) => Array.from({ length: 9 }, (_, c) => r === 8 && c < 3 ? c : -1)), tray: null, score: 340, energy: 4, streak: 0, placements: 12, stats: {}, rush: { meter: 1, need: 6, count: 0, next: 'stack', order: [] } };
@@ -20,13 +21,13 @@ const clean = p => assert.deepEqual(p.errors, []);
 const savedRun = async p => p.evaluate(run => { const { G } = window.__poly; run.tray = G.tray.map(q => ({ key: q.key, color: q.color })); localStorage.setItem('polygame.run', JSON.stringify(run)); }, RUN);
 const catchLog = p => p.addInitScript(() => { let v; window.__log = []; Object.defineProperty(window, 'PG', { configurable: true, get: () => v, set(x) { const old = x.log; x.log = (e, d) => { window.__log.push([e, d]); old(e, d); }; v = x; } }); });
 
-test('seven slides, one at a time; "Далі" walks through all of them and "Погнали!" ends in the menu', async () => {
+test('all the slides, one at a time; "Далі" walks through all of them and "Погнали!" ends in the menu', async () => {
   const p = await news('news', BACK);
-  assert.deepEqual(await p.$$eval('.nw-slide', a => a.map(s => s.dataset.id)), IDS); assert.equal(await p.locator('.nw-dot').count(), 7);
+  assert.deepEqual(await p.$$eval('.nw-slide', a => a.map(s => s.dataset.id)), IDS); assert.equal(await p.locator('.nw-dot').count(), N);
   assert.equal(await p.evaluate(() => PG.news.at()), 0);
   assert.deepEqual(await p.$$eval('.nw-slide', a => a.map(s => s.classList.contains('on') && !s.inert)), IDS.map((_, i) => i === 0));
   assert.equal(await p.innerText('#newsNext'), 'Далі'); assert.equal(await p.isVisible('#newsGo'), false);
-  for (let i = 1; i < 7; i++) {
+  for (let i = 1; i < N; i++) {
     await p.tap('#newsNext'); await on(p, i);
     assert.deepEqual(await p.$$eval('.nw-slide', a => a.filter(s => !s.inert).map(s => s.dataset.id)), [IDS[i]]);
     assert.equal(await p.getAttribute(`.nw-dot:nth-child(${i + 1})`, 'aria-current'), 'true'); assert.equal(await p.locator('.nw-dot[aria-current]').count(), 1);
@@ -35,10 +36,10 @@ test('seven slides, one at a time; "Далі" walks through all of them and "П�
   await finish(p); assert.equal(await p.isVisible('#menu'), true);
   assert.ok(Number(await ls(p, KEY)) >= 3); assert.equal(await ls(p, KEY + '.at'), '0'); clean(p);
 });
-test('seven hasty taps stop on the last slide instead of closing it', async () => {
+test('hasty taps stop on the last slide instead of closing it', async () => {
   const p = await news(); const b = await p.locator('#newsNext').boundingBox();
-  for (let i = 0; i < 7; i++) await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
-  await on(p, 6); assert.equal(await hidden(p, 'news'), false); clean(p);
+  for (let i = 0; i < N; i++) await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+  await on(p, LAST); assert.equal(await hidden(p, 'news'), false); clean(p);
 });
 test('a tap meant for the menu does nothing to the news that has just appeared, and the backdrop never closes it', async () => {
   const p = await open('news', READ); // opened 350 ms after start, so it may still be guarded: put the guard back
@@ -66,38 +67,39 @@ test('a page turn that the browser cut short is finished, and the next tap turns
 });
 test('every button leads to the thing the slide is about', async () => {
   const tap = async (i, id) => { const p = await news(); await go(p, i); await p.tap('#' + id); assert.equal(await hidden(p, 'news'), true); clean(p); return p; };
-  let p = await tap(0, 'newsTrip'); assert.equal(await p.evaluate(() => window.__poly.G.mode + window.__poly.G.state), 'endlesspuzzle'); assert.equal(await hidden(p, 'menu'), true);
-  p = await tap(2, 'newsTerm'); assert.equal(await p.isVisible('#term'), true);
-  p = await tap(3, 'newsPath'); assert.equal(await p.isVisible('#map'), true);
-  p = await tap(4, 'newsAva'); assert.equal(await p.isVisible('#library'), true);
+  let p = await tap(no('trip'), 'newsTrip'); assert.equal(await p.evaluate(() => window.__poly.G.mode + window.__poly.G.state), 'endlesspuzzle'); assert.equal(await hidden(p, 'menu'), true);
+  p = await tap(no('dots'), 'newsDots'); assert.equal(await p.evaluate(() => window.__poly.AR.def.id), 'dots');
+  p = await tap(no('term'), 'newsTerm'); assert.equal(await p.isVisible('#term'), true);
+  p = await tap(no('path'), 'newsPath'); assert.equal(await p.isVisible('#map'), true);
+  p = await tap(no('ava'), 'newsAva'); assert.equal(await p.isVisible('#library'), true);
   await p.waitForFunction(() => { const t = [...document.querySelectorAll('#libNew .tile')].find(e => /Прогулянка з Авою/.test(e.textContent)); const b = t && t.getBoundingClientRect(); return b && b.top >= 0 && b.bottom <= innerHeight; });
-  p = await tap(6, 'newsWish'); assert.equal(await p.isVisible('#wish'), true);
-  p = await tap(1, 'newsShelf'); assert.equal(await p.isVisible('#shelf'), true); await p.tap('#shelfBack'); assert.equal(await p.isVisible('#menu'), true);
+  p = await tap(no('wish'), 'newsWish'); assert.equal(await p.isVisible('#wish'), true);
+  p = await tap(no('shelf'), 'newsShelf'); assert.equal(await p.isVisible('#shelf'), true); await p.tap('#shelfBack'); assert.equal(await p.isVisible('#menu'), true);
 });
 test('the saving slide starts a journey, or brings the saved one back', async () => {
-  let p = await news(); await go(p, 5); assert.equal(await p.innerText('#newsRun'), 'У подорож'); await p.tap('#newsRun');
+  let p = await news(); await go(p, no('save')); assert.equal(await p.innerText('#newsRun'), 'У подорож'); await p.tap('#newsRun');
   assert.equal(await p.evaluate(() => window.__poly.G.mode + window.__poly.G.state), 'endlesspuzzle'); clean(p);
-  p = await news(); await savedRun(p); await reload(p); await ready(p); await go(p, 5); assert.equal(await p.innerText('#newsRun'), 'Продовжити'); await p.tap('#newsRun');
+  p = await news(); await savedRun(p); await reload(p); await ready(p); await go(p, no('save')); assert.equal(await p.innerText('#newsRun'), 'Продовжити'); await p.tap('#newsRun');
   assert.deepEqual(await p.evaluate(() => { const { G } = window.__poly; return [G.mode, G.state, G.score, G.placements]; }), ['endless', 'puzzle', 340, 12]); clean(p);
 });
 test('closed half way, it comes back by itself where she stopped, three times at most', async () => {
   const p = await open('', BACK); await ready(p); assert.equal(await p.evaluate(() => PG.news.at()), 0);
   await go(p, 2); await p.tap('#newsX'); assert.equal(await hidden(p, 'news'), true);
   await reload(p); await ready(p); await on(p, 2);
-  assert.deepEqual(await p.$$eval('.nw-dot', a => a.map(d => d.classList.contains('seen'))), [true, true, false, false, false, false, false]);
+  assert.deepEqual(await p.$$eval('.nw-dot', a => a.map(d => d.classList.contains('seen'))), IDS.map((_, i) => i < 2));
   await p.tap('#newsX'); await reload(p); await ready(p); await p.tap('#newsX');
   await reload(p); await quiet(p); assert.equal(await ls(p, KEY), '3');
   assert.equal(await p.locator('#btnNews i').isVisible(), true, 'she has not read it all: the dot stays'); clean(p);
 });
-test('she uses the button of every slide and still gets to see all seven', async () => {
+test('she uses the button of every slide and still gets to see all of them', async () => {
   const p = await open('', BACK);
-  for (const [i, id] of ['newsTrip', 'newsShelf', 'newsTerm', 'newsPath', 'newsAva', 'newsRun'].entries()) {
+  for (const [i, id] of ['newsDots', 'newsTrip', 'newsShelf', 'newsTerm', 'newsPath', 'newsAva', 'newsRun'].entries()) {
     await ready(p); await on(p, i); assert.equal(await p.evaluate(() => !document.querySelector('#btnNews i').hidden), true); await p.tap('#' + id); assert.equal(await hidden(p, 'news'), true); await reload(p);
   }
-  await ready(p); await on(p, 6); await finish(p); assert.equal(await p.locator('#btnNews i').isVisible(), false); await reload(p); await quiet(p); clean(p);
+  await ready(p); await on(p, LAST); await finish(p); assert.equal(await p.locator('#btnNews i').isVisible(), false); await reload(p); await quiet(p); clean(p);
 });
 test('the second tap of a double one presses nothing under the closing news', async () => {
-  for (const [size, i, id] of [[[390, 760], 6, 'newsGo'], [[375, 667], 6, 'newsGo'], [[390, 844], 4, 'newsAva'], [[375, 667], 0, 'newsX'], [[390, 760], 0, 'newsTrip'], [[390, 760], 2, 'newsTerm']]) {
+  for (const [size, i, id] of [[[390, 760], LAST, 'newsGo'], [[375, 667], LAST, 'newsGo'], [[390, 844], no('ava'), 'newsAva'], [[375, 667], 0, 'newsX'], [[390, 760], no('trip'), 'newsTrip'], [[390, 760], no('term'), 'newsTerm']]) {
     const p = await news('news', READ, { size }); await go(p, i); await p.waitForFunction(() => getComputedStyle(document.getElementById('newsGo')).pointerEvents !== 'none');
     await p.waitForFunction(() => document.querySelector('#news .news-card').getAnimations().every(a => a.playState !== 'running' || a.animationName !== 'newsIn'));
     // who would get a tap in the same place right after the one that closed it
@@ -134,11 +136,11 @@ test('she is quicker than the news: it does not open over a game or a wish, and 
   await start('btnNews', false);
 });
 test('she left through a button: next time the slide after it', async () => {
-  const p = await open('', BACK); await ready(p); await go(p, 2); await p.tap('#newsTerm'); assert.equal(await p.isVisible('#term'), true);
-  await reload(p); await ready(p); await on(p, 3); clean(p);
+  const p = await open('', BACK); await ready(p); await go(p, no('term')); await p.tap('#newsTerm'); assert.equal(await p.isVisible('#term'), true);
+  await reload(p); await ready(p); await on(p, no('term') + 1); clean(p);
 });
 test('read to the end, it does not come back and starts over when opened from the menu', async () => {
-  const p = await open('', BACK); await ready(p); await go(p, 6); await finish(p); await reload(p); await quiet(p);
+  const p = await open('', BACK); await ready(p); await go(p, LAST); await finish(p); await reload(p); await quiet(p);
   await p.tap('#btnNews'); await ready(p); assert.equal(await p.evaluate(() => PG.news.at()), 0);
   await go(p, 3); await p.tap('#newsX'); await p.tap('#btnNews'); await ready(p); assert.equal(await p.evaluate(() => PG.news.at()), 0, 'a second reading leaves no bookmark'); clean(p);
 });
@@ -147,19 +149,27 @@ test('the menu button: a dot while the news is unread, the bookmark, no counting
   const dot = () => p.locator('#btnNews i').isVisible();
   assert.equal(await dot(), true); assert.equal(await p.getAttribute('#btnNews', 'aria-label'), 'Новини');
   await p.tap('#btnNews'); await ready(p); await on(p, 1); assert.equal(await ls(p, KEY), '1');
-  await go(p, 6); await finish(p); assert.equal(await dot(), false);
+  await go(p, LAST); await finish(p); assert.equal(await dot(), false);
   const [n, a, s] = await Promise.all(['#btnNews', '#menuAva', '#btnShelf'].map(q => p.locator(q).boundingBox()));
   assert.ok(n.x + n.width <= a.x + 6 && a.x + a.width <= s.x + 6, JSON.stringify([n, a, s])); assert.equal(n.y, s.y); assert.equal(n.width, s.width); clean(p);
+});
+test('whoever has read the last news gets the new slide alone, and all of them later from the menu', async () => {
+  const p = await open('', { ...BACK, [OLD]: '99' }); await ready(p);
+  assert.deepEqual(await p.$$eval('.nw-slide', a => a.map(s => s.dataset.id)), ['dots']); assert.equal(await p.isVisible('#newsNext'), false); assert.equal(await p.isVisible('.nw-dots'), false);
+  assert.equal(await p.innerText('#newsGo'), 'Грати'); assert.equal(await p.isVisible('#newsDots'), false);
+  await finish(p); assert.equal(await p.evaluate(() => window.__poly.AR.def.id), 'dots'); assert.equal(await ls(p, KEY), '99'); await reload(p); await quiet(p);
+  await p.tap('#btnNews'); await ready(p); assert.deepEqual(await p.$$eval('.nw-slide', a => a.map(s => s.dataset.id)), IDS); clean(p);
 });
 test('a newcomer has no news and no button for it', async () => {
   const p = await open('', {}, { fresh: true }); await quiet(p); assert.equal(await p.isVisible('#btnNews'), false); clean(p);
 });
 test('?news=<id> opens that slide, an unknown one opens the first', async () => {
   for (const [i, id] of [...IDS.entries(), [0, 'nothing']]) { const p = await news('news=' + id); await on(p, i); await p.context().close(); }
+  const p = await news('news=shelf', { ...BACK, [OLD]: '99' }); await on(p, no('shelf')); await p.context().close(); // also where only the new slide would come by itself
 });
 test('only the slide on screen moves', async () => {
   const p = await news();
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < N; i++) {
     await go(p, i);
     const n = await p.$$eval('.nw-slide', a => a.map(s => s.getAnimations({ subtree: true }).filter(x => x.playState === 'running').length));
     n.forEach((k, j) => j === i ? assert.ok(k > 0, `${IDS[i]} stands still`) : assert.equal(k, 0, `${IDS[j]} moves behind ${IDS[i]}`));
@@ -169,7 +179,7 @@ test('only the slide on screen moves', async () => {
 test('with reduced motion nothing moves, every scene shows its last picture and the buttons work', async () => {
   const p = await open('', READ); await p.emulateMedia({ reducedMotion: 'reduce' }); await p.goto(`${BASE}/index.html?nolog&news`); await p.waitForFunction(() => window.PG && PG.now > 0); await ready(p);
   const op = q => p.$$eval(q, a => a.map(e => { let o = 1; for (let x = e; x && !x.classList.contains('nw-scene'); x = x.parentElement) { const s = getComputedStyle(x); o *= s.display === 'none' || s.visibility === 'hidden' ? 0 : +s.opacity; } return o; }));
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < N; i++) {
     if (i) { await p.tap('#newsNext'); } await on(p, i);
     assert.equal(await p.evaluate(() => document.getElementById('news').getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0);
     assert.ok((await op(`.nw-slide:nth-child(${i + 1}) .nw-strip`)).every(o => o === 0), 'strips give way to still poses');
@@ -182,7 +192,7 @@ test('with reduced motion nothing moves, every scene shows its last picture and 
 test('every picture is there, asked for with the build number, and nothing leaves for another host', async () => {
   const p = await open('', READ), out = []; p.on('request', r => { if (!r.url().startsWith(BASE) && !r.url().startsWith('data:') && !/fonts\.(googleapis|gstatic)\.com/.test(r.url())) out.push(r.url()); });
   await p.evaluate(() => PG.news.open(0, 'menu')); const far = await p.$$eval('.nw-slide:nth-child(5) img', a => a.some(i => i.hasAttribute('src'))); assert.equal(far, false, 'far slides wait for their turn');
-  for (let i = 0; i < 7; i++) await go(p, i);
+  for (let i = 0; i < N; i++) await go(p, i);
   const missing = () => [...document.querySelectorAll('#news img')].filter(i => !i.complete || !i.naturalWidth).map(i => i.dataset.src + (i.hidden ? ' failed' : ''));
   await p.waitForFunction(`!(${missing})().length`).catch(() => {}); assert.deepEqual(await p.evaluate(missing), []);
   assert.ok(await p.$$eval('#news img', a => a.length > 20 && a.every(i => i.src.endsWith('?v=' + PG.BUILD)))); assert.deepEqual(out, []); clean(p);
@@ -191,7 +201,7 @@ for (const [size, inset] of [[[390, 760]], [[375, 667]], [[390, 844], '47px 0 34
   test(`it fits ${size.join('x')}: nothing is cut or scrolls down, and the main button never moves`, async () => {
     const p = await news('news', BACK, { size }); if (inset) await p.addStyleTag({ content: `html{padding:${inset}!important}` });
     let main;
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < N; i++) {
       await go(p, i); await p.waitForFunction(() => document.querySelector('.news-card').getAnimations().every(a => a.playState !== 'running' || a.animationName !== 'newsIn'));
       const bad = await p.evaluate(i => {
         const s = document.querySelectorAll('.nw-slide')[i], card = document.querySelector('#news .news-card'), c = card.getBoundingClientRect(), out = [];
@@ -212,7 +222,7 @@ for (const [size, inset] of [[[390, 760]], [[375, 667]], [[390, 844], '47px 0 34
 }
 test('Ava stays inside the picture when she hops along the path', async () => {
   for (const size of [[375, 667], [390, 760], [390, 844]]) {
-    const p = await news('news=path', READ, { size }); await on(p, 3);
+    const p = await news('news=path', READ, { size }); await on(p, no('path'));
     const top = await p.evaluate(() => {
       const s = document.querySelector('.nw-slide.on'), y = s.querySelector('.nw-scene').getBoundingClientRect().top, a = s.getAnimations({ subtree: true }); let min = 999;
       for (let t = 0; t < 5000; t += 40) { for (const x of a) { x.pause(); x.currentTime = t; } for (const e of s.querySelectorAll('.nw-strip')) if (getComputedStyle(e).opacity > 0) min = Math.min(min, e.getBoundingClientRect().top - y); }
@@ -222,7 +232,7 @@ test('Ava stays inside the picture when she hops along the path', async () => {
   }
 });
 test('the thief shows himself in the first second of his slide', async () => {
-  const p = await news('news=term'); await on(p, 2);
+  const p = await news('news=term'); await on(p, no('term'));
   const up = await p.evaluate(() => { const s = document.querySelector('.nw-slide.on'); for (const x of s.getAnimations({ subtree: true })) { x.pause(); x.currentTime = 800; } return s.querySelector('.bush').getBoundingClientRect().top - s.querySelector('.cat').getBoundingClientRect().top; });
   assert.ok(up > 15, String(up)); clean(p);
 });
@@ -244,19 +254,19 @@ test('the reload of a self-update does not bring back the news she has just clos
 });
 test('a keyboard and a screen reader can read it too', async () => {
   const p = await news(); assert.equal(await p.evaluate(() => document.activeElement.id), 'newsNext');
-  await p.keyboard.press('ArrowRight'); await on(p, 1); assert.equal(await p.textContent('.nw-live'), '2 з 7. ' + await p.textContent('.nw-slide:nth-child(2) .nw-title'));
+  await p.keyboard.press('ArrowRight'); await on(p, 1); assert.equal(await p.textContent('.nw-live'), `2 з ${N}. ` + await p.textContent('.nw-slide:nth-child(2) .nw-title'));
   await p.keyboard.press('ArrowLeft'); await on(p, 0); await p.keyboard.press('Escape'); assert.equal(await hidden(p, 'news'), true);
   await p.waitForSelector('#newsGuard', { state: 'detached' }); assert.equal(await p.evaluate(() => document.activeElement.id), 'btnNews');
   // the focus stays in the sheet while it is open, and follows her to the next slide
   await p.keyboard.press('Enter'); await ready(p); for (let i = 0; i < 24; i++) { await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => !!document.activeElement.closest('#menu')), false); }
-  await go(p, 2); await p.focus('#newsTerm'); await p.keyboard.press('ArrowRight'); await on(p, 3); assert.equal(await p.evaluate(() => document.activeElement.id), 'newsNext');
+  await go(p, no('term')); await p.focus('#newsTerm'); await p.keyboard.press('ArrowRight'); await on(p, no('term') + 1); assert.equal(await p.evaluate(() => document.activeElement.id), 'newsNext');
   await p.tap('#newsX'); assert.equal(await p.evaluate(() => document.getElementById('menu').inert), false); clean(p);
 });
 test('the logs say how it was read', async () => {
-  const p = await open('', BACK); await catchLog(p); await reload(p); await ready(p); await go(p, 1); await go(p, 0); await go(p, 2); await p.tap('#newsTerm');
+  const p = await open('', BACK); await catchLog(p); await reload(p); await ready(p); await go(p, 1); await go(p, 0); await go(p, no('term')); await p.tap('#newsTerm');
   const log = await p.evaluate(() => window.__log), get = e => log.filter(x => x[0] === e).map(x => x[1]);
-  assert.deepEqual(get('news_show'), [{ key: 'ava-trip', n: 2, from: 'start', at: 0 }]); assert.deepEqual(get('news_slide').map(d => d.id), ['trip', 'shelf', 'term']);
-  assert.deepEqual(get('news_act'), [{ id: 'term' }]); assert.deepEqual(get('news_close'), [{ how: 'act', at: 2, read: 0 }]);
+  assert.deepEqual(get('news_show'), [{ key: 'dots', n: 2, from: 'start', at: 0 }]); assert.deepEqual(get('news_slide').map(d => d.id), ['dots', 'trip', 'term']);
+  assert.deepEqual(get('news_act'), [{ id: 'term' }]); assert.deepEqual(get('news_close'), [{ how: 'act', at: no('term'), read: 0 }]);
   await p.evaluate(() => { window.__log.length = 0; document.getElementById('term').hidden = true; PG.levels.goMenu(); }); await p.tap('#btnNews'); await ready(p); await p.tap('#newsX');
   const l2 = await p.evaluate(() => window.__log); assert.equal(l2.find(x => x[0] === 'news_show')[1].from, 'menu'); assert.equal(l2.find(x => x[0] === 'news_close')[1].how, 'x'); clean(p);
 });
